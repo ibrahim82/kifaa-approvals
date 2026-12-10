@@ -84,6 +84,19 @@
   .chat-approvals h3.group { font-size: 16px; margin: 12px 0 8px; }
   .hint { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
   kbd { font: 13px ui-monospace, Menlo, monospace; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; }
+  .msg-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 92%; }
+  .msg-wrap .msg { max-width: 100%; }
+  button.speak { min-height: 40px; padding: 4px 12px; font-size: 14px; }
+  button.mic[aria-pressed="true"] { background: var(--bad); color: #fff; border-color: var(--bad); }
+  .voice-box { margin-top: 10px; }
+  .voice-box summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; color: var(--accent); }
+  .voice-box summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .check { display: flex; align-items: center; gap: 10px; font-weight: 400; margin: 10px 0; min-height: 44px; }
+  .check input { width: 24px; height: 24px; min-height: 0; flex: none; }
+  select { font: inherit; min-height: 48px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line);
+           background: var(--card); color: var(--ink); max-width: 100%; }
+  select:focus-visible, .check input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #mic-state:empty, #voice-note:empty { display: none; }
   @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
 </head>
@@ -138,11 +151,35 @@
           <label for="chat-input" class="sr-only" data-t="chatLabel"></label>
           <textarea id="chat-input" rows="3" maxlength="4000" dir="auto" aria-describedby="chat-keys"></textarea>
           <div class="row">
+            <button id="mic" type="button" class="mic hidden" aria-pressed="false"></button>
             <button id="chat-send" type="submit" class="primary" data-t="chatSend"></button>
+            <button id="stop-reading" type="button" class="hidden" data-t="stopReading"></button>
             <button id="chat-end" type="button" data-t="chatEnd"></button>
+          </div>
+          <p id="mic-state" class="meta" role="status"></p>
+          <div id="voice-consent" class="confirm-box hidden" role="group">
+            <p data-t="voicePrivacy" style="margin:0"></p>
+            <div class="row"><button id="voice-ok" type="button" class="primary" data-t="voiceContinue"></button>
+              <button id="voice-no" type="button" data-t="cancel"></button></div>
           </div>
           <p id="chat-keys" class="hint" data-t="chatKeys"></p>
         </form>
+        <details id="voice-settings" class="voice-box">
+          <summary data-t="voiceTitle"></summary>
+          <label class="check"><input id="opt-read" type="checkbox"> <span data-t="optRead"></span></label>
+          <p class="hint" data-t="optReadHelp"></p>
+          <label for="opt-rate" data-t="optRate"></label>
+          <select id="opt-rate"><option value="0.8" data-t="rateSlow"></option><option value="1" data-t="rateNormal"></option><option value="1.2" data-t="rateFast"></option></select>
+          <label for="opt-lang" data-t="optLang"></label>
+          <select id="opt-lang">
+            <option value="ar-AE">العربية (الإمارات)</option><option value="ar-SA">العربية (السعودية)</option>
+            <option value="ar-EG">العربية (مصر)</option><option value="ar-JO">العربية (الأردن)</option>
+            <option value="en-US">English (US)</option><option value="en-GB">English (UK)</option>
+          </select>
+          <label class="check"><input id="opt-autosend" type="checkbox"> <span data-t="optAutoSend"></span></label>
+          <p class="hint" data-t="optAutoSendHelp"></p>
+          <p id="voice-note" class="hint"></p>
+        </details>
         <div class="row" id="chat-start-row"><button id="chat-start" type="button" class="primary hidden" data-t="chatStart"></button></div>
         <p id="chat-cost" class="meta"></p>
       </div>
@@ -278,11 +315,25 @@ const T = {
     chatError: "Something went wrong talking to KIFAA. Try again.", chatSignedOut: "You're signed out.",
     skipChat: "Skip to chat", chatLogLabel: "Conversation with KIFAA", choicesLabel: "Answer choices",
     phrasesLabel: "Quick requests", somethingElse: "Something else…", choiceKey: "Alt+",
-    chatKeys: "Enter sends, Shift+Enter adds a line. Alt+M jumps here, Alt+1 to Alt+4 pick an answer, Esc cancels an approval.",
+    chatKeys: "Enter sends, Shift+Enter adds a line. Alt+M jumps here, Alt+V speaks, Alt+R reads the last reply, Alt+1 to Alt+4 pick an answer, Esc cancels an approval or stops reading.",
     chatReplied: "KIFAA replied:", choicesReady: "answer choices below. Press Alt+1 for the first.",
     chatSending: "Sent. KIFAA is working on it.",
     chatApprovalsTitle: "Waiting for your approval", pendingInChat: "These requests are shown in the chat above.",
     goToChat: "Go to them",
+    micStart: "Speak", micStop: "Stop listening", listening: "Listening… speak now, then press Stop listening.",
+    heard: "Check the text, then press Send.", micNoSpeech: "I didn't hear anything. Try again.",
+    micBlocked: "Microphone access is blocked. Allow it for this site in your browser settings.",
+    micNetwork: "Voice typing needs an internet connection.", micError: "Voice typing stopped. Try again.",
+    micUnsupported: "Voice typing isn't available in this browser. Try Chrome, Edge or Safari.",
+    voicePrivacy: "Voice typing uses your browser's speech service: Chrome sends your voice to Google and Safari may send it to Apple to turn it into text. KIFAA doesn't record audio. You'll see the text before it's sent, unless you turn on sending when you stop speaking.",
+    voiceContinue: "Continue", readAloud: "Read aloud", readAloudLabel: "Read this reply aloud", stopReading: "Stop reading",
+    voiceTitle: "Voice settings", optRead: "Read KIFAA's replies aloud automatically",
+    optReadHelp: "If you use a screen reader, you may not need this: it already reads new replies.",
+    optRate: "Reading speed", rateSlow: "Slower", rateNormal: "Normal", rateFast: "Faster",
+    optLang: "Voice typing language", optAutoSend: "Send when I stop speaking",
+    optAutoSendHelp: "Fewer steps, but mistakes in what was heard are sent too. KIFAA checks names, times and amounts back with you.",
+    noVoices: "This browser has no voice for reading aloud in this language.",
+    choicesSpoken: "Choices:",
     ph: [["Today's plan", "What's my plan for today?"], ["What's next?", "What should I do next?"],
          ["Add a task", "I want to add a task."], ["Say it simpler", "Please repeat your last reply in shorter, simpler words."],
          ["What can you do?", "What can you help me with?"]],
@@ -344,11 +395,25 @@ const T = {
     chatError: "حدث خطأ أثناء التواصل مع كفاءة. حاول مرة أخرى.", chatSignedOut: "أنت غير مسجّل الدخول.",
     skipChat: "انتقل إلى المحادثة", chatLogLabel: "المحادثة مع كفاءة", choicesLabel: "خيارات الرد",
     phrasesLabel: "طلبات سريعة", somethingElse: "شيء آخر…", choiceKey: "Alt+",
-    chatKeys: "Enter للإرسال، و Shift+Enter لسطر جديد. Alt+M للانتقال إلى هنا، و Alt+1 حتى Alt+4 لاختيار رد، و Esc لإلغاء الموافقة.",
+    chatKeys: "Enter للإرسال، و Shift+Enter لسطر جديد. Alt+M للانتقال إلى هنا، و Alt+V للتحدث، و Alt+R لقراءة آخر رد، و Alt+1 حتى Alt+4 لاختيار رد، و Esc لإلغاء الموافقة أو إيقاف القراءة.",
     chatReplied: "ردّ كفاءة:", choicesReady: "خيارات للرد بالأسفل. اضغط Alt+1 للخيار الأول.",
     chatSending: "أُرسلت. كفاءة يعمل على طلبك.",
     chatApprovalsTitle: "بانتظار موافقتك", pendingInChat: "هذه الطلبات معروضة في المحادثة أعلاه.",
     goToChat: "انتقل إليها",
+    micStart: "تحدّث", micStop: "إيقاف الاستماع", listening: "أستمع إليك… تحدّث الآن، ثم اضغط إيقاف الاستماع.",
+    heard: "راجع النص، ثم اضغط إرسال.", micNoSpeech: "لم أسمع شيئًا. حاول مرة أخرى.",
+    micBlocked: "الوصول إلى الميكروفون محظور. اسمح به لهذا الموقع من إعدادات المتصفح.",
+    micNetwork: "الكتابة بالصوت تحتاج إلى اتصال بالإنترنت.", micError: "توقفت الكتابة بالصوت. حاول مرة أخرى.",
+    micUnsupported: "الكتابة بالصوت غير متاحة في هذا المتصفح. جرّب Chrome أو Edge أو Safari.",
+    voicePrivacy: "تستخدم الكتابة بالصوت خدمة الكلام في متصفحك: يرسل Chrome صوتك إلى Google، وقد يرسله Safari إلى Apple لتحويله إلى نص. كفاءة لا تسجّل الصوت. سترى النص قبل إرساله، إلا إذا فعّلت الإرسال عند توقفك عن الكلام.",
+    voiceContinue: "متابعة", readAloud: "استمع", readAloudLabel: "اقرأ هذا الرد بصوت عالٍ", stopReading: "إيقاف القراءة",
+    voiceTitle: "إعدادات الصوت", optRead: "اقرأ ردود كفاءة بصوت عالٍ تلقائيًا",
+    optReadHelp: "إذا كنت تستخدم قارئ الشاشة فقد لا تحتاج هذا: فهو يقرأ الردود الجديدة.",
+    optRate: "سرعة القراءة", rateSlow: "أبطأ", rateNormal: "عادية", rateFast: "أسرع",
+    optLang: "لغة الكتابة بالصوت", optAutoSend: "أرسل عندما أتوقف عن الكلام",
+    optAutoSendHelp: "خطوات أقل، لكن الأخطاء في ما سُمع تُرسل أيضًا. كفاءة يتأكد معك من الأسماء والأوقات والمبالغ.",
+    noVoices: "لا يوجد في هذا المتصفح صوت للقراءة بهذه اللغة.",
+    choicesSpoken: "الخيارات:",
     ph: [["خطة اليوم", "ما خطتي لليوم؟"], ["ماذا بعد؟", "ماذا أفعل الآن؟"],
          ["أضف مهمة", "أريد إضافة مهمة."], ["بكلام أبسط", "أعد ردك الأخير بكلمات أقصر وأبسط."],
          ["ماذا تستطيع؟", "بماذا يمكنك مساعدتي؟"]],
@@ -365,6 +430,7 @@ function applyLang() {
   document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
   document.querySelectorAll("[data-t-label]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.tLabel)); });
   renderPhrases();
+  if (typeof micLabel === "function" && $("mic")) { micLabel(); if (!voice.sttLang) $("opt-lang").value = sttLang(); }
   $("lang").textContent = t("langBtn");
   $("lang").lang = lang === "ar" ? "en" : "ar";
 }
@@ -633,7 +699,11 @@ function renderChat(s) {
     if (m.role !== "kifaa") return el("div", { class: "msg user", dir: "auto", text: m.text });
     const parts = splitOptions(m.text);
     if (i === lastKifaa && i === msgs.length - 1 - msgs.slice(i + 1).filter((x) => x.role === "tool").length) options = parts.options;
-    return el("div", { class: "msg kifaa", dir: "auto", text: parts.body });
+    const bubble = el("div", { class: "msg kifaa", dir: "auto", text: parts.body });
+    if (!tts.ok) return bubble;
+    const speakBtn = el("button", { type: "button", class: "speak", text: t("readAloud"), "aria-label": t("readAloudLabel") });
+    speakBtn.addEventListener("click", () => speakReply(m.text));
+    return el("div", { class: "msg-wrap" }, bubble, speakBtn);
   }));
   if (atBottom || s.busy) log.scrollTop = log.scrollHeight;
   renderChoices(s.busy || s.status === "ended" ? [] : options);
@@ -670,7 +740,8 @@ async function pollChat() {
     if (!first) {
       const last = [...(s.messages || [])].reverse().find((m) => m.role === "kifaa");
       const parts = splitOptions(last ? last.text : "");
-      announce(t("chatReplied") + " " + parts.body + (parts.options.length && !s.busy ? " " + parts.options.length + " " + t("choicesReady") : ""));
+      if (voice.read && tts.ok) speakReply(last ? last.text : "");
+      else announce(t("chatReplied") + " " + parts.body + (parts.options.length && !s.busy ? " " + parts.options.length + " " + t("choicesReady") : ""));
     }
   }
   if (s.busy && ++chat.polls < 200) schedulePoll(2500);
@@ -723,8 +794,15 @@ async function sendChat(text, fromInput = false) {
   ctrls.forEach((b) => (b.disabled = true));
   try {
     if (!chat.id) await startChat(); // a quick phrase can start the conversation too
-    await chatCall({ action: "send", conversation_id: chat.id, text });
-    if (fromInput) $("chat-input").value = "";
+    const meta = {};
+    if (fromInput && dictation.used) {
+      meta.input = "voice";
+      if (!dictation.edited && dictation.confidence > 0) meta.stt_confidence = dictation.confidence;
+    }
+    if (voice.read && tts.ok) meta.output = "speech";
+    stopSpeaking();
+    await chatCall({ action: "send", conversation_id: chat.id, text, ...meta });
+    if (fromInput) { $("chat-input").value = ""; Object.assign(dictation, { used: false, edited: false, confidence: 0 }); }
     const s = chat.last || { messages: [] };
     renderChat({ ...s, messages: [...(s.messages || []), { role: "user", text }], busy: true, stop: null });
     $("chat-status").textContent = "";
@@ -747,11 +825,24 @@ function renderPhrases() {
     return b;
   }));
 }
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && tts.ok && speechSynthesis.speaking && !ev.target.closest(".confirm-box")) stopSpeaking();
+});
 // Keyboard: Alt+M message box, Alt+1..4 answer choices (by key position, so it works on any layout).
 document.addEventListener("keydown", (ev) => {
   if (!ev.altKey || ev.ctrlKey || ev.metaKey) return;
   if (ev.code === "KeyM" && !$("chat-form").classList.contains("hidden")) {
     ev.preventDefault(); $("chat-input").focus(); return;
+  }
+  if (ev.code === "KeyV" && !$("mic").classList.contains("hidden") && !$("chat-form").classList.contains("hidden")) {
+    ev.preventDefault(); $("mic").focus(); $("mic").click(); return;
+  }
+  if (ev.code === "KeyR" && tts.ok) {
+    ev.preventDefault();
+    if (speechSynthesis.speaking) return stopSpeaking();
+    const last = chat.last && [...(chat.last.messages || [])].reverse().find((m) => m.role === "kifaa");
+    if (last) speakReply(last.text);
+    return;
   }
   const n = /^Digit([1-4])$/.exec(ev.code);
   if (n) {
@@ -768,6 +859,144 @@ $("chat-end").addEventListener("click", () => busy([$("chat-end"), $("chat-send"
   catch (e) { $("chat-status").textContent = e.message; }
 }));
 
+// ---------- Voice: read-aloud (speechSynthesis) and push-to-talk (SpeechRecognition) ----------
+// Both run in the browser. Nothing here records audio; the browser's speech service turns speech into text.
+const voice = {
+  read: localStorage.getItem("kifaa-read") === "1",
+  rate: Number(localStorage.getItem("kifaa-rate") || "1"),
+  sttLang: localStorage.getItem("kifaa-stt-lang") || "",
+  autoSend: localStorage.getItem("kifaa-autosend") === "1",
+  consented: localStorage.getItem("kifaa-voice-ok") === "1",
+};
+const tts = { ok: "speechSynthesis" in window && "SpeechSynthesisUtterance" in window };
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const dictation = { rec: null, on: false, base: "", final: "", confs: [], used: false, edited: false, confidence: 0 };
+
+function speakableText(raw) {
+  const { body, options } = splitOptions(raw || "");
+  const L = T[/[\u0600-\u06FF]/.test(body) ? "ar" : "en"]; // say "Choices" in the reply's own language
+  let s = body.replace(/https?:\/\/\S+/g, " ").replace(/[*_#`>|]+/g, " ").replace(/\s*\n+\s*/g, ". ").replace(/\s{2,}/g, " ").trim();
+  if (options.length) s += " " + L.choicesSpoken + " " + options.map((o, i) => (i + 1) + ", " + o).join(". ") + ".";
+  return s;
+}
+function pickVoice(isArabic) {
+  const voices = speechSynthesis.getVoices();
+  const want = isArabic ? "ar" : "en";
+  return voices.find((v) => v.lang.toLowerCase().startsWith(want) && v.localService)
+      || voices.find((v) => v.lang.toLowerCase().startsWith(want)) || null;
+}
+function stopSpeaking() {
+  if (!tts.ok) return;
+  speechSynthesis.cancel();
+  $("stop-reading").classList.add("hidden");
+}
+function speakReply(raw) {
+  if (!tts.ok) return;
+  stopSpeaking();
+  const text = speakableText(raw);
+  if (!text) return;
+  const isArabic = /[\u0600-\u06FF]/.test(text);
+  const v = pickVoice(isArabic);
+  if (!v && speechSynthesis.getVoices().length) { $("voice-note").textContent = t("noVoices"); }
+  // Short pieces: some browsers cut off a single long utterance.
+  const pieces = text.match(/[^.!?؟\n]+[.!?؟]*\s*/g) || [text];
+  const chunks = [];
+  for (const p of pieces) {
+    if (chunks.length && (chunks[chunks.length - 1] + p).length < 220) chunks[chunks.length - 1] += p;
+    else chunks.push(p);
+  }
+  chunks.forEach((c, i) => {
+    const u = new SpeechSynthesisUtterance(c.trim());
+    u.lang = v ? v.lang : (isArabic ? "ar-SA" : "en-US");
+    if (v) u.voice = v;
+    u.rate = voice.rate;
+    if (i === chunks.length - 1) u.onend = u.onerror = () => $("stop-reading").classList.add("hidden");
+    speechSynthesis.speak(u);
+  });
+  $("stop-reading").classList.remove("hidden");
+}
+$("stop-reading").addEventListener("click", () => { stopSpeaking(); $("chat-input").focus(); });
+
+function sttLang() { return voice.sttLang || (lang === "ar" ? "ar-AE" : "en-US"); }
+function micLabel() {
+  $("mic").textContent = t(dictation.on ? "micStop" : "micStart");
+  $("mic").setAttribute("aria-pressed", dictation.on ? "true" : "false");
+}
+function startDictation() {
+  stopSpeaking(); // don't let it hear its own voice
+  const rec = new SR();
+  rec.lang = sttLang();
+  rec.interimResults = true;
+  rec.continuous = true;
+  rec.maxAlternatives = 1;
+  const box = $("chat-input");
+  dictation.base = box.value ? box.value.replace(/\s*$/, " ") : "";
+  dictation.final = ""; dictation.confs = [];
+  rec.onresult = (ev) => {
+    let interim = "";
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const r = ev.results[i];
+      if (r.isFinal) { dictation.final += r[0].transcript; if (r[0].confidence > 0) dictation.confs.push(r[0].confidence); }
+      else interim += r[0].transcript;
+    }
+    box.value = (dictation.base + dictation.final + interim).replace(/\s{2,}/g, " ");
+  };
+  rec.onerror = (ev) => {
+    const key = { "no-speech": "micNoSpeech", "not-allowed": "micBlocked", "service-not-allowed": "micBlocked",
+                  "network": "micNetwork", "aborted": "" }[ev.error] ?? "micError";
+    if (key) $("mic-state").textContent = t(key);
+    dictation.failed = true;
+  };
+  rec.onend = () => {
+    dictation.on = false; dictation.rec = null; micLabel();
+    const heardSomething = dictation.final.trim().length > 0;
+    if (heardSomething) {
+      dictation.used = true; dictation.edited = false;
+      dictation.confidence = dictation.confs.length ? dictation.confs.reduce((a, b) => a + b, 0) / dictation.confs.length : 0;
+      box.value = (dictation.base + dictation.final).trim();
+      if (voice.autoSend) { $("mic-state").textContent = ""; $("chat-form").requestSubmit(); return; }
+      $("mic-state").textContent = t("heard");
+      box.focus();
+    } else if (!dictation.failed) $("mic-state").textContent = t("micNoSpeech");
+  };
+  dictation.failed = false;
+  dictation.rec = rec; dictation.on = true; micLabel();
+  $("mic-state").textContent = t("listening");
+  try { rec.start(); } catch { dictation.on = false; micLabel(); $("mic-state").textContent = t("micError"); }
+}
+$("mic").addEventListener("click", () => {
+  if (dictation.on) { dictation.rec && dictation.rec.stop(); return; }
+  if (!voice.consented) {
+    $("voice-consent").classList.remove("hidden");
+    $("voice-ok").focus();
+    return;
+  }
+  startDictation();
+});
+$("voice-ok").addEventListener("click", () => {
+  voice.consented = true; localStorage.setItem("kifaa-voice-ok", "1");
+  $("voice-consent").classList.add("hidden");
+  $("mic").focus();
+  startDictation();
+});
+$("voice-no").addEventListener("click", () => { $("voice-consent").classList.add("hidden"); $("mic").focus(); });
+$("chat-input").addEventListener("input", (ev) => { if (dictation.used && !dictation.on && ev.isTrusted) dictation.edited = true; });
+
+function initVoice() {
+  if (SR) $("mic").classList.remove("hidden");
+  else $("voice-note").textContent = t("micUnsupported");
+  micLabel();
+  $("opt-read").checked = voice.read; $("opt-read").disabled = !tts.ok;
+  $("opt-rate").value = String(voice.rate);
+  $("opt-lang").value = sttLang();
+  $("opt-autosend").checked = voice.autoSend; $("opt-autosend").disabled = !SR;
+  $("opt-read").addEventListener("change", (e) => { voice.read = e.target.checked; localStorage.setItem("kifaa-read", voice.read ? "1" : "0"); if (!voice.read) stopSpeaking(); });
+  $("opt-rate").addEventListener("change", (e) => { voice.rate = Number(e.target.value); localStorage.setItem("kifaa-rate", e.target.value); });
+  $("opt-lang").addEventListener("change", (e) => { voice.sttLang = e.target.value; localStorage.setItem("kifaa-stt-lang", e.target.value); });
+  $("opt-autosend").addEventListener("change", (e) => { voice.autoSend = e.target.checked; localStorage.setItem("kifaa-autosend", voice.autoSend ? "1" : "0"); });
+  if (tts.ok) speechSynthesis.getVoices(); // some browsers load voices lazily
+}
+
 // ---------- Auth ----------
 async function showFor(session) {
   const signedIn = !!session;
@@ -783,6 +1012,8 @@ async function showFor(session) {
     loadChat();
   } else {
     resetChat("");
+    stopSpeaking();
+    if (dictation.rec) dictation.rec.abort();
     $("new-token").classList.add("hidden");
     $("new-token").replaceChildren();
     $("advanced").open = false;
@@ -884,6 +1115,7 @@ document.addEventListener("visibilitychange", async () => {
   if (data.session) await loadAll();
 });
 
+initVoice();
 applyLang();
 db.auth.onAuthStateChange((_event, session) => { setTimeout(() => showFor(session), 0); });
 </script>
