@@ -16,25 +16,45 @@
             --accent: #7fb6dd; --accent-ink: #10202b; --ok: #7fcf98; --warn: #e6b85c; --bad: #f08a80; }
   }
   * { box-sizing: border-box; }
+  html { font-size: 17px; }
+  html[data-size="large"] { font-size: 21px; }
+  html[data-size="xlarge"] { font-size: 25px; }
+  /* High contrast: plain black and white, thicker borders, underlined links. */
+  html.hc { --bg: #ffffff; --card: #ffffff; --ink: #000000; --muted: #1f1f1f; --line: #000000;
+            --accent: #003a70; --accent-ink: #ffffff; --ok: #005a1f; --warn: #6b4000; --bad: #8f0000; }
+  @media (prefers-color-scheme: dark) {
+    html.hc { --bg: #000000; --card: #000000; --ink: #ffffff; --muted: #f0f0f0; --line: #ffffff;
+              --accent: #9fd4ff; --accent-ink: #000000; --ok: #8ff0a8; --warn: #ffd27a; --bad: #ff9c94; }
+  }
+  html.hc .card, html.hc button, html.hc input, html.hc select, html.hc textarea, html.hc .msg { border-width: 2px; }
+  html.hc a { text-decoration: underline; }
+  html.hc button:focus-visible, html.hc input:focus-visible, html.hc textarea:focus-visible, html.hc select:focus-visible { outline-width: 4px; }
+  /* Wider spacing: easier to track lines and words (helps with dyslexia and low vision). */
+  /* No letter-spacing: it breaks the joining of Arabic letters. */
+  html.wide body { line-height: 1.85; word-spacing: .14em; }
+  html.wide p, html.wide .msg { max-width: 70ch; }
+  fieldset.opts { border: 0; padding: 0; margin: 10px 0; }
+  fieldset.opts legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
+  fieldset.opts .check { display: inline-flex; margin-inline-end: 18px; }
   body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 17px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans Arabic", "Geeza Pro", sans-serif; }
+         font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans Arabic", "Geeza Pro", sans-serif; }
   header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
            padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--card); }
-  header h1 { font-size: 20px; margin: 0; }
-  main { max-width: 760px; margin: 0 auto; padding: 20px; }
+  header h1 { font-size: 1.176rem; margin: 0; }
+  main { max-width: 46rem; margin: 0 auto; padding: 20px; }
   .banner { border: 1px solid var(--warn); border-inline-start-width: 6px; background: var(--card);
             padding: 12px 16px; border-radius: var(--radius); margin-bottom: 20px; }
   section { margin-bottom: 28px; }
-  h2 { font-size: 18px; margin: 0 0 10px; }
+  h2 { font-size: 1.059rem; margin: 0 0 10px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
           padding: 16px; margin-bottom: 12px; }
-  .card h3 { font-size: 17px; margin: 0 0 6px; }
-  .meta { color: var(--muted); font-size: 15px; margin: 4px 0; }
+  .card h3 { font-size: 1.0rem; margin: 0 0 6px; }
+  .meta { color: var(--muted); font-size: 0.882rem; margin: 4px 0; }
   dl.params { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 10px 0;
               padding: 10px 12px; border-radius: 8px; background: var(--bg); }
   dl.params dt { font-weight: 600; }
   dl.params dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-  .tag { display: inline-block; font-size: 14px; padding: 1px 8px; border-radius: 99px; border: 1px solid currentColor; }
+  .tag { display: inline-block; font-size: 0.824rem; padding: 1px 8px; border-radius: 99px; border: 1px solid currentColor; }
   .tag.high { color: var(--bad); } .tag.medium { color: var(--warn); } .tag.low { color: var(--ok); }
   .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
   button { font: inherit; min-height: 48px; padding: 8px 18px; border-radius: 8px; cursor: pointer;
@@ -48,7 +68,7 @@
   label { display: block; margin: 12px 0 4px; font-weight: 600; }
   .empty { color: var(--muted); }
   .confirm-box { margin-top: 12px; padding: 12px; border: 2px solid var(--accent); border-radius: 8px; }
-  .token { font-family: ui-monospace, Menlo, monospace; font-size: 14px; overflow-wrap: anywhere;
+  .token { font-family: ui-monospace, Menlo, monospace; font-size: 0.824rem; overflow-wrap: anywhere;
            padding: 10px; background: var(--bg); border-radius: 8px; }
   #status { min-height: 1.5em; margin: 0 0 16px; font-weight: 600; }
   #status.error { color: var(--bad); }
@@ -60,7 +80,7 @@
   .msg { padding: 10px 12px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 92%; }
   .msg.user { align-self: flex-end; background: var(--line); }
   .msg.kifaa { align-self: flex-start; border: 1px solid var(--line); }
-  .msg.tool { align-self: flex-start; font-size: 13px; color: var(--muted); padding: 0 4px; }
+  .msg.tool { align-self: flex-start; font-size: 0.765rem; color: var(--muted); padding: 0 4px; }
   #chat-input { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border: 1px solid var(--line);
     border-radius: 8px; background: var(--card); color: inherit; resize: vertical; }
   .advanced { margin-top: 16px; }
@@ -74,19 +94,19 @@
   .skip:focus { top: 8px; outline: 3px solid var(--ink); outline-offset: 2px; }
   h2:focus, h2:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
   .chat-log:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 8px 0 4px; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 10px; margin: 8px 0 4px; }
   .choices button { min-height: 56px; font-weight: 600; text-align: center; }
-  .choices button .key { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+  .choices button .key { display: block; font-size: 0.765rem; font-weight: 400; color: var(--muted); }
   .choices button.primary .key { color: inherit; opacity: .85; }
   .phrases { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
   .phrases button { min-height: 48px; border-radius: 99px; padding: 8px 16px; }
   .chat-approvals .card { border: 2px solid var(--warn); }
-  .chat-approvals h3.group { font-size: 16px; margin: 12px 0 8px; }
-  .hint { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
-  kbd { font: 13px ui-monospace, Menlo, monospace; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; }
+  .chat-approvals h3.group { font-size: 0.941rem; margin: 12px 0 8px; }
+  .hint { font-size: 0.824rem; color: var(--muted); margin: 6px 0 0; }
+  kbd { font: .765rem ui-monospace, Menlo, monospace; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; }
   .msg-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 92%; }
   .msg-wrap .msg { max-width: 100%; }
-  button.speak { min-height: 40px; padding: 4px 12px; font-size: 14px; }
+  button.speak { min-height: 40px; padding: 4px 12px; font-size: 0.824rem; }
   button.mic[aria-pressed="true"] { background: var(--bad); color: #fff; border-color: var(--bad); }
   .voice-box { margin-top: 10px; }
   .voice-box summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; color: var(--accent); }
@@ -112,6 +132,20 @@
 </header>
 
 <main>
+  <details id="display-settings" class="voice-box" style="margin:0 0 12px">
+    <summary data-t="displayTitle"></summary>
+    <fieldset class="opts">
+      <legend data-t="textSize"></legend>
+      <label class="check"><input type="radio" name="tsize" value="normal"> <span data-t="sizeNormal"></span></label>
+      <label class="check"><input type="radio" name="tsize" value="large"> <span data-t="sizeLarge"></span></label>
+      <label class="check"><input type="radio" name="tsize" value="xlarge"> <span data-t="sizeXLarge"></span></label>
+    </fieldset>
+    <label class="check"><input id="opt-hc" type="checkbox"> <span data-t="optContrast"></span></label>
+    <label class="check"><input id="opt-wide" type="checkbox"> <span data-t="optSpacing"></span></label>
+    <label class="check"><input id="opt-plain" type="checkbox"> <span data-t="optPlain"></span></label>
+    <p class="hint" data-t="optPlainHelp"></p>
+    <p id="prefs-note" class="hint" role="status"></p>
+  </details>
   <p id="status" role="status" aria-live="polite"></p>
 
   <!-- Sign-in -->
@@ -334,6 +368,12 @@ const T = {
     optAutoSendHelp: "Fewer steps, but mistakes in what was heard are sent too. KIFAA checks names, times and amounts back with you.",
     noVoices: "This browser has no voice for reading aloud in this language.",
     choicesSpoken: "Choices:",
+    displayTitle: "Display and reading", textSize: "Text size", sizeNormal: "Normal", sizeLarge: "Large", sizeXLarge: "Extra large",
+    optContrast: "High contrast", optSpacing: "More space between lines and words",
+    optPlain: "Plain language: KIFAA uses short, simple sentences and asks one thing at a time",
+    optPlainHelp: "Changes how KIFAA writes, from your next message. These settings are saved to your account when you're signed in.",
+    prefsSaved: "Saved to your account.", prefsLocal: "Saved on this device. Sign in to keep them on every device.",
+    prefsFailed: "Couldn't save to your account. They're saved on this device.",
     ph: [["Today's plan", "What's my plan for today?"], ["What's next?", "What should I do next?"],
          ["Add a task", "I want to add a task."], ["Say it simpler", "Please repeat your last reply in shorter, simpler words."],
          ["What can you do?", "What can you help me with?"]],
@@ -414,6 +454,12 @@ const T = {
     optAutoSendHelp: "خطوات أقل، لكن الأخطاء في ما سُمع تُرسل أيضًا. كفاءة يتأكد معك من الأسماء والأوقات والمبالغ.",
     noVoices: "لا يوجد في هذا المتصفح صوت للقراءة بهذه اللغة.",
     choicesSpoken: "الخيارات:",
+    displayTitle: "العرض والقراءة", textSize: "حجم النص", sizeNormal: "عادي", sizeLarge: "كبير", sizeXLarge: "كبير جدًا",
+    optContrast: "تباين عالٍ", optSpacing: "مسافات أكبر بين الأسطر والكلمات",
+    optPlain: "لغة بسيطة: كفاءة يكتب بجمل قصيرة وسهلة ويسأل عن شيء واحد في كل مرة",
+    optPlainHelp: "يغيّر طريقة كتابة كفاءة بدءًا من رسالتك التالية. تُحفظ هذه الإعدادات في حسابك عند تسجيل الدخول.",
+    prefsSaved: "حُفظت في حسابك.", prefsLocal: "حُفظت على هذا الجهاز. سجّل الدخول لتبقى على كل أجهزتك.",
+    prefsFailed: "تعذّر الحفظ في حسابك. حُفظت على هذا الجهاز.",
     ph: [["خطة اليوم", "ما خطتي لليوم؟"], ["ماذا بعد؟", "ماذا أفعل الآن؟"],
          ["أضف مهمة", "أريد إضافة مهمة."], ["بكلام أبسط", "أعد ردك الأخير بكلمات أقصر وأبسط."],
          ["ماذا تستطيع؟", "بماذا يمكنك مساعدتي؟"]],
@@ -800,6 +846,7 @@ async function sendChat(text, fromInput = false) {
       if (!dictation.edited && dictation.confidence > 0) meta.stt_confidence = dictation.confidence;
     }
     if (voice.read && tts.ok) meta.output = "speech";
+    if (display.plain_language) meta.format = "plain";
     stopSpeaking();
     await chatCall({ action: "send", conversation_id: chat.id, text, ...meta });
     if (fromInput) { $("chat-input").value = ""; Object.assign(dictation, { used: false, edited: false, confidence: 0 }); }
@@ -997,6 +1044,55 @@ function initVoice() {
   if (tts.ok) speechSynthesis.getVoices(); // some browsers load voices lazily
 }
 
+// ---------- Display and plain language ----------
+// Applied from this device straight away (even before sign-in), then from the account once signed in.
+const DISPLAY_DEFAULT = { text_size: "normal", contrast: "normal", spacing: "normal", plain_language: false };
+let display = { ...DISPLAY_DEFAULT };
+try { display = { ...display, ...JSON.parse(localStorage.getItem("kifaa-display") || "{}") }; } catch { /* ignore */ }
+if (!localStorage.getItem("kifaa-display") && matchMedia("(prefers-contrast: more)").matches) display.contrast = "high";
+let signedInUser = null;
+
+function applyDisplay() {
+  const root = document.documentElement;
+  if (display.text_size === "normal") root.removeAttribute("data-size"); else root.dataset.size = display.text_size;
+  root.classList.toggle("hc", display.contrast === "high");
+  root.classList.toggle("wide", display.spacing === "wide");
+  document.querySelectorAll('input[name="tsize"]').forEach((r) => { r.checked = r.value === display.text_size; });
+  $("opt-hc").checked = display.contrast === "high";
+  $("opt-wide").checked = display.spacing === "wide";
+  $("opt-plain").checked = !!display.plain_language;
+}
+function prefsForServer() {
+  const p = {};
+  for (const k of Object.keys(DISPLAY_DEFAULT)) if (display[k] !== DISPLAY_DEFAULT[k]) p[k] = display[k];
+  return p;
+}
+async function saveDisplay() {
+  localStorage.setItem("kifaa-display", JSON.stringify(display));
+  applyDisplay();
+  if (!signedInUser) { $("prefs-note").textContent = t("prefsLocal"); return; }
+  const { error } = await db.rpc("set_format_prefs", { p_prefs: prefsForServer() });
+  $("prefs-note").textContent = t(error ? "prefsFailed" : "prefsSaved");
+}
+async function loadDisplayFromAccount() {
+  const { data, error } = await db.from("user_preferences").select("format_prefs").maybeSingle();
+  if (error) return;
+  const server = (data && data.format_prefs) || {};
+  if (Object.keys(server).length) {
+    display = { ...DISPLAY_DEFAULT, ...server };
+    localStorage.setItem("kifaa-display", JSON.stringify(display));
+    applyDisplay();
+  } else if (Object.keys(prefsForServer()).length) {
+    await db.rpc("set_format_prefs", { p_prefs: prefsForServer() }); // first sign-in: keep what was set on this device
+  }
+}
+document.querySelectorAll('input[name="tsize"]').forEach((r) =>
+  r.addEventListener("change", () => { if (r.checked) { display.text_size = r.value; saveDisplay(); } }));
+$("opt-hc").addEventListener("change", (e) => { display.contrast = e.target.checked ? "high" : "normal"; saveDisplay(); });
+$("opt-wide").addEventListener("change", (e) => { display.spacing = e.target.checked ? "wide" : "normal"; saveDisplay(); });
+$("opt-plain").addEventListener("change", (e) => { display.plain_language = e.target.checked; saveDisplay(); });
+applyDisplay();
+
 // ---------- Auth ----------
 async function showFor(session) {
   const signedIn = !!session;
@@ -1005,7 +1101,9 @@ async function showFor(session) {
   $("signout").classList.toggle("hidden", !signedIn);
   $("refresh").classList.toggle("hidden", !signedIn);
   $("skip").classList.toggle("hidden", !signedIn);
+  signedInUser = signedIn ? session.user.id : null;
   if (signedIn) {
+    loadDisplayFromAccount();
     say(t("loading"));
     await loadAll();
     if ($("status").textContent === t("loading")) say(t("signedInAs") + " " + (session.user.email || ""));
