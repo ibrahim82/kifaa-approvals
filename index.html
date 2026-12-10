@@ -63,6 +63,9 @@
   .msg.tool { align-self: flex-start; font-size: 13px; color: var(--muted); padding: 0 4px; }
   #chat-input { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border: 1px solid var(--line);
     border-radius: 8px; background: var(--card); color: inherit; resize: vertical; }
+  .advanced { margin-top: 16px; }
+  .advanced summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; color: var(--accent); }
+  .advanced summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .hidden { display: none !important; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
@@ -160,12 +163,17 @@
 
     <section aria-labelledby="sessions-h">
       <h2 id="sessions-h" data-t="sessionsTitle"></h2>
+      <p class="meta" data-t="sessionsHelp"></p>
       <div id="sessions"></div>
       <div class="row">
-        <button id="start-session" type="button" data-t="startSession"></button>
         <button id="end-all" type="button" class="danger" data-t="endAll"></button>
       </div>
-      <div id="new-token" class="card hidden" style="margin-top:12px"></div>
+      <details id="advanced" class="advanced">
+        <summary data-t="advancedTitle"></summary>
+        <p class="meta" data-t="advancedHelp"></p>
+        <div class="row"><button id="start-session" type="button" data-t="startSession"></button></div>
+        <div id="new-token" class="card hidden" style="margin-top:12px"></div>
+      </details>
     </section>
 
     <section aria-labelledby="history-h">
@@ -195,15 +203,18 @@ const T = {
     needEmail: "Enter your email first.",
     simBanner: "KIFAA runs in simulation mode. Approving a request records your decision only: nothing is sent, booked or paid.",
     pendingTitle: "Waiting for your approval", approvedTitle: "Approved, not used yet",
-    memoriesTitle: "Memories to review", sessionsTitle: "Active agent sessions", historyTitle: "Recent decisions",
+    memoriesTitle: "Memories to review", sessionsTitle: "Connected sessions", historyTitle: "Recent decisions",
     noPending: "Nothing is waiting for approval.", noApproved: "No unused approvals.",
-    noMemories: "No memories to review.", noSessions: "No active agent sessions.", noHistory: "No decisions yet.",
+    noMemories: "No memories to review.", noSessions: "No connected sessions.", noHistory: "No decisions yet.",
     approve: "Approve", deny: "Deny", revoke: "Withdraw approval", cancel: "Cancel",
     confirmApprove: "Yes, approve exactly this", confirmQ: "Approve this exact action? It will only be simulated.",
     confirmMem: "Confirm", rejectMem: "Reject",
     risk: "Risk", trust: "Trust check", expires: "Expires", created: "Requested", expired: "Expired",
     channel: "Channel", started: "Started", until: "Valid until", endSession: "End session",
-    startSession: "Start a new agent session", endAll: "End all sessions",
+    startSession: "Create a token for another app", endAll: "End all sessions",
+    sessionsHelp: "Each chat conversation with KIFAA has a session here. Ending one stops KIFAA from reaching your data in that conversation.",
+    advancedTitle: "Advanced: connect another app",
+    advancedHelp: "Only for connecting KIFAA from another app. You don't need this to chat: the chat above creates and ends its own sessions.",
     tokenTitle: "Agent token (shown once)",
     tokenHelp: "Give this token only to the KIFAA agent for one conversation. Anyone holding it can act as you in KIFAA until the session ends or expires.",
     copy: "Copy token", copied: "Token copied.", hideToken: "Hide token",
@@ -248,15 +259,18 @@ const T = {
     needEmail: "اكتب بريدك الإلكتروني أولًا.",
     simBanner: "كفاءة تعمل الآن في وضع المحاكاة. الموافقة تسجّل قرارك فقط: لن يُرسل أو يُحجز أو يُدفع أي شيء.",
     pendingTitle: "بانتظار موافقتك", approvedTitle: "موافق عليها ولم تُستخدم بعد",
-    memoriesTitle: "ذكريات للمراجعة", sessionsTitle: "جلسات الوكيل النشطة", historyTitle: "آخر القرارات",
+    memoriesTitle: "ذكريات للمراجعة", sessionsTitle: "الجلسات المتصلة", historyTitle: "آخر القرارات",
     noPending: "لا يوجد شيء بانتظار موافقتك.", noApproved: "لا توجد موافقات غير مستخدمة.",
-    noMemories: "لا توجد ذكريات للمراجعة.", noSessions: "لا توجد جلسات نشطة.", noHistory: "لا توجد قرارات بعد.",
+    noMemories: "لا توجد ذكريات للمراجعة.", noSessions: "لا توجد جلسات متصلة.", noHistory: "لا توجد قرارات بعد.",
     approve: "موافقة", deny: "رفض", revoke: "سحب الموافقة", cancel: "إلغاء",
     confirmApprove: "نعم، أوافق على هذا بالضبط", confirmQ: "هل توافق على هذا الإجراء كما هو؟ سيُنفَّذ كمحاكاة فقط.",
     confirmMem: "تأكيد", rejectMem: "رفض",
     risk: "المخاطرة", trust: "فحص الثقة", expires: "ينتهي", created: "طُلب في", expired: "منتهي",
     channel: "القناة", started: "بدأت", until: "صالحة حتى", endSession: "إنهاء الجلسة",
-    startSession: "بدء جلسة وكيل جديدة", endAll: "إنهاء كل الجلسات",
+    startSession: "إنشاء رمز لتطبيق آخر", endAll: "إنهاء كل الجلسات",
+    sessionsHelp: "لكل محادثة مع كفاءة جلسة هنا. إنهاء الجلسة يمنع كفاءة من الوصول إلى بياناتك في تلك المحادثة.",
+    advancedTitle: "متقدم: ربط تطبيق آخر",
+    advancedHelp: "فقط لربط كفاءة من تطبيق آخر. لا تحتاج هذا للمحادثة: المحادثة أعلاه تنشئ جلساتها وتنهيها بنفسها.",
     tokenTitle: "رمز الوكيل (يظهر مرة واحدة)",
     tokenHelp: "أعطِ هذا الرمز لوكيل كفاءة فقط ولمحادثة واحدة. من يملكه يستطيع التصرف باسمك في كفاءة حتى تنتهي الجلسة.",
     copy: "نسخ الرمز", copied: "تم نسخ الرمز.", hideToken: "إخفاء الرمز",
@@ -611,6 +625,7 @@ async function showFor(session) {
     resetChat("");
     $("new-token").classList.add("hidden");
     $("new-token").replaceChildren();
+    $("advanced").open = false;
     $("tg-box").classList.add("hidden");
     $("tg-box").replaceChildren();
     for (const id of ["home-addr", "work-addr"]) { $(id).value = ""; delete $(id).dataset.dirty; }
