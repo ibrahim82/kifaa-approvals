@@ -52,6 +52,9 @@
            padding: 10px; background: var(--bg); border-radius: 8px; }
   #status { min-height: 1.5em; margin: 0 0 16px; font-weight: 600; }
   #status.error { color: var(--bad); }
+  a.button { display: inline-flex; align-items: center; min-height: 48px; padding: 8px 18px; border-radius: 8px;
+             background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 600; }
+  a.button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .hidden { display: none !important; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
@@ -105,6 +108,29 @@
       <div id="memories"></div>
     </section>
 
+    <section aria-labelledby="travel-h">
+      <h2 id="travel-h" data-t="travelTitle"></h2>
+      <div class="card">
+        <p class="meta" style="margin-top:0" data-t="travelHelp"></p>
+        <form id="places-form">
+          <label for="home-addr" data-t="homeAddr"></label>
+          <input id="home-addr" type="text" maxlength="300" autocomplete="off">
+          <label for="work-addr" data-t="workAddr"></label>
+          <input id="work-addr" type="text" maxlength="300" autocomplete="off">
+          <div class="row"><button id="save-places" type="submit" class="primary" data-t="saveAddr"></button></div>
+        </form>
+      </div>
+      <div class="card">
+        <h3 data-t="tgTitle"></h3>
+        <p id="tg-status" class="meta"></p>
+        <div class="row">
+          <button id="tg-link" type="button" class="primary" data-t="tgLink"></button>
+          <button id="tg-unlink" type="button" class="danger hidden" data-t="tgUnlink"></button>
+        </div>
+        <div id="tg-box" class="hidden" style="margin-top:12px"></div>
+      </div>
+    </section>
+
     <section aria-labelledby="sessions-h">
       <h2 id="sessions-h" data-t="sessionsTitle"></h2>
       <div id="sessions"></div>
@@ -126,7 +152,8 @@
 <script>
 "use strict";
 // KIFAA multi-user project. The publishable key is meant for browsers; row-level security and the
-// app functions (approve_consent, deny_consent, revoke_consent, review_memory, start/end_agent_session)
+// app functions (approve_consent, deny_consent, revoke_consent, review_memory, start/end_agent_session,
+// set_place, get_travel_settings, start_telegram_link, unlink_telegram)
 // limit each signed-in user to their own data.
 const SUPABASE_URL = "https://xbcaspaikjeovemvnhgm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_kPzAsN1w_JVrZ2W2m7-jng_ABBGNFGS";
@@ -166,6 +193,14 @@ const T = {
     cat: { preference: "Preference", context: "Context", decision: "Decision", pattern: "Pattern", project: "Project" },
     rec: { ALLOW: "allow", ASK_USER: "ask you", BLOCK: "block" },
     lvl: { low: "low", medium: "medium", high: "high" },
+    travelTitle: "Travel alerts",
+    travelHelp: "One hour before each task that has a time and a place, KIFAA checks live traffic and messages you on Telegram: where you're going, when to leave and your arrival time. If traffic gets worse, you get an update. The drive starts from your home address, or your work address if the task says so. These addresses and your destinations are sent to Google Maps to work out the drive.",
+    homeAddr: "Home address", workAddr: "Work address (optional)", saveAddr: "Save addresses", addrSaved: "Addresses saved.",
+    tgTitle: "Telegram", tgLinked: "Linked", tgNotLinked: "Not linked yet. Link Telegram to get travel alerts.",
+    tgNotReady: "Telegram alerts aren't set up on this KIFAA yet.",
+    tgLink: "Link Telegram", tgRelink: "Link a different chat", tgUnlink: "Turn off Telegram alerts",
+    tgUnlinked: "Telegram alerts are off.", tgOpen: "Open Telegram",
+    tgLinkHelp: "Open Telegram and tap Start. This link works once and expires", tgManual: "If it doesn't open, send this to",
   },
   ar: {
     title: "موافقات كفاءة", langBtn: "English", refresh: "تحديث", signOut: "تسجيل الخروج",
@@ -199,6 +234,14 @@ const T = {
     cat: { preference: "تفضيل", context: "سياق", decision: "قرار", pattern: "نمط", project: "مشروع" },
     rec: { ALLOW: "سماح", ASK_USER: "اسألك", BLOCK: "منع" },
     lvl: { low: "منخفضة", medium: "متوسطة", high: "عالية" },
+    travelTitle: "تنبيهات الطريق",
+    travelHelp: "قبل كل مهمة لها وقت ومكان بساعة، تتحقق كفاءة من حركة المرور وترسل لك رسالة على تيليجرام: وجهتك، ومتى تخرج، ووقت وصولك. وإذا ساءت حركة المرور تصلك رسالة جديدة. يبدأ الطريق من عنوان المنزل، أو عنوان العمل إذا ذكرته المهمة. تُرسل هذه العناوين ووجهاتك إلى خرائط Google لحساب الطريق.",
+    homeAddr: "عنوان المنزل", workAddr: "عنوان العمل (اختياري)", saveAddr: "حفظ العناوين", addrSaved: "تم حفظ العناوين.",
+    tgTitle: "تيليجرام", tgLinked: "مربوط منذ", tgNotLinked: "غير مربوط بعد. اربط تيليجرام لتصلك تنبيهات الطريق.",
+    tgNotReady: "تنبيهات تيليجرام غير مفعّلة في كفاءة بعد.",
+    tgLink: "ربط تيليجرام", tgRelink: "ربط محادثة أخرى", tgUnlink: "إيقاف تنبيهات تيليجرام",
+    tgUnlinked: "توقفت تنبيهات تيليجرام.", tgOpen: "افتح تيليجرام",
+    tgLinkHelp: "افتح تيليجرام واضغط Start. يعمل هذا الرابط مرة واحدة وينتهي", tgManual: "إذا لم يُفتح، أرسل هذا إلى",
   },
 };
 let lang = localStorage.getItem("kifaa-lang") || ((navigator.language || "").startsWith("ar") ? "ar" : "en");
@@ -351,25 +394,40 @@ function fill(id, items, render, emptyKey) {
   box.replaceChildren(...(items.length ? items.map(render) : [el("p", { class: "empty", text: t(emptyKey) })]));
 }
 
+function renderTravel(s) {
+  for (const [id, key] of [["home-addr", "home"], ["work-addr", "work"]]) {
+    const input = $(id);
+    if (!input.dataset.dirty) input.value = s[key] || "";
+  }
+  const linked = !!s.telegram_linked_at;
+  $("tg-status").textContent = linked ? t("tgLinked") + " " + fmtTime(s.telegram_linked_at)
+                                      : (s.bot_username ? t("tgNotLinked") : t("tgNotReady"));
+  $("tg-link").textContent = t(linked ? "tgRelink" : "tgLink");
+  $("tg-link").disabled = !s.bot_username;
+  $("tg-unlink").classList.toggle("hidden", !linked);
+}
+
 // ---------- Data ----------
 const CONSENT_COLS = "id, action_type, parameters, params_hash, summary, risk, status, trust_assessment, expires_at, created_at, decided_at";
 
 async function loadAll() {
   const now = new Date().toISOString();
-  const [pending, approved, history, memories, sessions] = await Promise.all([
+  const [pending, approved, history, memories, sessions, travel] = await Promise.all([
     db.from("consent_requests").select(CONSENT_COLS).eq("status", "pending").order("created_at", { ascending: false }),
     db.from("consent_requests").select(CONSENT_COLS).eq("status", "approved").gt("expires_at", now).order("decided_at", { ascending: false }),
     db.from("consent_requests").select(CONSENT_COLS).in("status", ["denied", "expired", "revoked", "consumed"]).order("decided_at", { ascending: false, nullsFirst: false }).limit(20),
     db.from("memory_candidates").select("id, content, category, created_at").eq("status", "pending").order("created_at", { ascending: false }),
     db.from("sessions").select("id, channel, started_at, expires_at").eq("status", "active").is("revoked_at", null).gt("expires_at", now).order("started_at", { ascending: false }),
+    db.rpc("get_travel_settings"),
   ]);
-  const failed = [pending, approved, history, memories, sessions].find((r) => r.error);
+  const failed = [pending, approved, history, memories, sessions, travel].find((r) => r.error);
   if (failed) return say(errMsg(failed.error), true);
   fill("pending", pending.data, (r) => consentCard(r, "pending"), "noPending");
   fill("approved", approved.data, (r) => consentCard(r, "approved"), "noApproved");
   fill("history", history.data, (r) => consentCard(r, "history"), "noHistory");
   fill("memories", memories.data, memoryCard, "noMemories");
   fill("sessions", sessions.data, sessionCard, "noSessions");
+  renderTravel(travel.data || {});
 }
 
 // ---------- Auth ----------
@@ -386,6 +444,9 @@ async function showFor(session) {
   } else {
     $("new-token").classList.add("hidden");
     $("new-token").replaceChildren();
+    $("tg-box").classList.add("hidden");
+    $("tg-box").replaceChildren();
+    for (const id of ["home-addr", "work-addr"]) { $(id).value = ""; delete $(id).dataset.dirty; }
   }
 }
 
@@ -427,6 +488,44 @@ $("end-all").addEventListener("click", () => busy([$("end-all")], async () => {
   if (error) return say(errMsg(error), true);
   say(t("sessionsEnded"));
   $("new-token").replaceChildren(); $("new-token").classList.add("hidden");
+  await loadAll();
+}));
+
+for (const id of ["home-addr", "work-addr"]) $(id).addEventListener("input", () => { $(id).dataset.dirty = "1"; });
+$("places-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  busy([$("save-places")], async () => {
+    for (const [id, label] of [["home-addr", "home"], ["work-addr", "work"]]) {
+      if (!$(id).dataset.dirty) continue;
+      const { error } = await db.rpc("set_place", { p_label: label, p_address: $(id).value });
+      if (error) return say(errMsg(error), true);
+      delete $(id).dataset.dirty;
+    }
+    say(t("addrSaved"));
+    await loadAll();
+  });
+});
+$("tg-link").addEventListener("click", () => busy([$("tg-link")], async () => {
+  const { data, error } = await db.rpc("start_telegram_link");
+  if (error) return say(errMsg(error), true);
+  const bot = String(data.bot_username || "");
+  if (!/^[A-Za-z0-9_]{5,32}$/.test(bot) || !/^[0-9a-f]{24}$/.test(String(data.code))) return say(t("tgNotReady"), true);
+  const link = el("a", { class: "button", href: "https://t.me/" + bot + "?start=" + data.code,
+                         target: "_blank", rel: "noopener noreferrer", text: t("tgOpen") });
+  const box = $("tg-box");
+  box.replaceChildren(
+    el("p", { class: "meta", text: t("tgLinkHelp") + " " + fmtTime(data.expires_at) + "." }),
+    el("div", { class: "row" }, link),
+    el("p", { class: "meta", text: t("tgManual") + " @" + bot + ":" }),
+    el("p", { class: "token", text: "/start " + data.code }));
+  box.classList.remove("hidden");
+  link.focus();
+}));
+$("tg-unlink").addEventListener("click", () => busy([$("tg-unlink")], async () => {
+  const { error } = await db.rpc("unlink_telegram");
+  if (error) return say(errMsg(error), true);
+  $("tg-box").replaceChildren(); $("tg-box").classList.add("hidden");
+  say(t("tgUnlinked"));
   await loadAll();
 }));
 
