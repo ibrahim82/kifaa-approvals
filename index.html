@@ -6,178 +6,269 @@
 <meta name="referrer" content="no-referrer">
 <title>KIFAA approvals</title>
 <style>
+  /* KIFAA: "Sand and geometry". Warm sand, ink blue and palm green, with a faint eight-point star
+     drawn from Arabic geometric art. All sizes are in rem so the text-size setting scales everything. */
   :root {
-    --bg: #f6f5f2; --card: #ffffff; --ink: #1d1d1b; --muted: #5e5d59; --line: #dedcd5;
-    --accent: #1f5f8b; --accent-ink: #ffffff; --ok: #1e6b3a; --warn: #8a5a00; --bad: #a3261f;
-    --radius: 10px;
+    --bg: #f3ece0; --card: #fffcf6; --ink: #1c2430; --muted: #5a5244; --line: #e0d3bd;
+    --accent: #1e3a5f; --accent-ink: #ffffff; --accent-soft: #e5ebf2;
+    --green: #2e6a4e; --gold: #a8742a; --gold-soft: #f4e6cc;
+    --ok: #2e6a4e; --warn: #8a5a00; --bad: #a3261f;
+    --radius: 14px;
+    --ui: system-ui, -apple-system, "Segoe UI", "Noto Sans Arabic", "Geeza Pro", sans-serif;
+    --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --display-ar: "Noto Naskh Arabic", "Amiri", "Geeza Pro", "Traditional Arabic", "Noto Sans Arabic", serif;
+    --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23a8742a' stroke-opacity='.2' stroke-width='1'%3E%3Crect x='17' y='17' width='22' height='22'/%3E%3Crect x='17' y='17' width='22' height='22' transform='rotate(45 28 28)'/%3E%3Ccircle cx='28' cy='28' r='4.5'/%3E%3C/g%3E%3C/svg%3E");
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #171716; --card: #222220; --ink: #f1efe8; --muted: #b4b1a8; --line: #3b3a36;
-            --accent: #7fb6dd; --accent-ink: #10202b; --ok: #7fcf98; --warn: #e6b85c; --bad: #f08a80; }
+    :root { --bg: #11151b; --card: #1a2029; --ink: #f2ebdd; --muted: #bdb3a2; --line: #323b48;
+            --accent: #9fc3ea; --accent-ink: #0d1826; --accent-soft: #22303f;
+            --green: #8dd0ae; --gold: #e2b76b; --gold-soft: #2b2a24;
+            --ok: #8dd0ae; --warn: #e6b85c; --bad: #f08a80;
+            --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23e2b76b' stroke-opacity='.12' stroke-width='1'%3E%3Crect x='17' y='17' width='22' height='22'/%3E%3Crect x='17' y='17' width='22' height='22' transform='rotate(45 28 28)'/%3E%3Ccircle cx='28' cy='28' r='4.5'/%3E%3C/g%3E%3C/svg%3E"); }
   }
   * { box-sizing: border-box; }
   html { font-size: 17px; }
   html[data-size="large"] { font-size: 21px; }
   html[data-size="xlarge"] { font-size: 25px; }
-  /* High contrast: plain black and white, thicker borders, underlined links. */
+  /* High contrast: plain black and white, no pattern, thicker borders, underlined links. */
   html.hc { --bg: #ffffff; --card: #ffffff; --ink: #000000; --muted: #1f1f1f; --line: #000000;
-            --accent: #003a70; --accent-ink: #ffffff; --ok: #005a1f; --warn: #6b4000; --bad: #8f0000; }
+            --accent: #003a70; --accent-ink: #ffffff; --accent-soft: #ffffff; --green: #005a1f; --gold: #000000;
+            --gold-soft: #ffffff; --ok: #005a1f; --warn: #6b4000; --bad: #8f0000; --pattern: none; }
   @media (prefers-color-scheme: dark) {
     html.hc { --bg: #000000; --card: #000000; --ink: #ffffff; --muted: #f0f0f0; --line: #ffffff;
-              --accent: #9fd4ff; --accent-ink: #000000; --ok: #8ff0a8; --warn: #ffd27a; --bad: #ff9c94; }
+              --accent: #9fd4ff; --accent-ink: #000000; --accent-soft: #000000; --green: #8ff0a8; --gold: #ffffff;
+              --gold-soft: #000000; --ok: #8ff0a8; --warn: #ffd27a; --bad: #ff9c94; }
   }
-  html.hc .card, html.hc button, html.hc input, html.hc select, html.hc textarea, html.hc .msg { border-width: 2px; }
+  html.hc .card, html.hc .panel, html.hc button, html.hc input, html.hc select, html.hc textarea, html.hc .msg { border-width: 2px; }
   html.hc a { text-decoration: underline; }
-  html.hc button:focus-visible, html.hc input:focus-visible, html.hc textarea:focus-visible, html.hc select:focus-visible { outline-width: 4px; }
-  /* Wider spacing: easier to track lines and words (helps with dyslexia and low vision). */
-  /* No letter-spacing: it breaks the joining of Arabic letters. */
+  html.hc :focus-visible { outline-width: 4px !important; }
+  /* Wider spacing (no letter-spacing: it breaks the joining of Arabic letters). */
   html.wide body { line-height: 1.85; word-spacing: .14em; }
   html.wide p, html.wide .msg { max-width: 70ch; }
-  .display-card { margin: 0 0 16px; }
-  .display-card > summary { font-weight: 600; font-size: 1.06rem; color: var(--ink); }
-  .display-card > summary::before { content: "Aa"; display: inline-flex; align-items: center; justify-content: center;
-    min-width: 2rem; margin-inline-end: 10px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; font-weight: 700; }
-  fieldset.opts { border: 0; padding: 0; margin: 10px 0; }
-  fieldset.opts legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
-  fieldset.opts .check { display: inline-flex; margin-inline-end: 18px; }
-  body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans Arabic", "Geeza Pro", sans-serif; }
-  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
-           padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--card); }
-  header h1 { font-size: 1.176rem; margin: 0; }
-  main { max-width: 46rem; margin: 0 auto; padding: 20px; }
-  .banner { border: 1px solid var(--warn); border-inline-start-width: 6px; background: var(--card);
-            padding: 12px 16px; border-radius: var(--radius); margin-bottom: 20px; }
-  section { margin-bottom: 28px; }
-  h2 { font-size: 1.059rem; margin: 0 0 10px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-          padding: 16px; margin-bottom: 12px; }
-  .card h3 { font-size: 1.0rem; margin: 0 0 6px; }
-  .meta { color: var(--muted); font-size: 0.882rem; margin: 4px 0; }
-  dl.params { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 10px 0;
-              padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.55 var(--ui); }
+  h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: .005em; }
+  :lang(ar) h1, :lang(ar) h2, :lang(ar) h3, html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3 { font-family: var(--display-ar); letter-spacing: 0; }
+  h2 { font-size: 1.3rem; margin: 0 0 .6rem; }
+  /* Arabic display faces draw smaller than Latin ones at the same size. */
+  html[lang="ar"] h2 { font-size: 1.45rem; } html[lang="ar"] h3 { font-size: 1.15rem; }
+  html[lang="ar"] .panel h2 { font-size: 1.25rem; }
+  h3 { font-size: 1.06rem; margin: 0 0 .35rem; }
+  h2:focus, h2:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+
+  /* Masthead with the star pattern */
+  .masthead { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between;
+              padding: .8rem 1.25rem; background: var(--card) var(--pattern); border-bottom: 1px solid var(--line); }
+  .masthead::after { content: ""; position: absolute; }
+  .brand { display: flex; align-items: center; gap: .7rem; text-decoration: none; color: inherit; }
+  .brand .star { width: 2.4rem; height: 2.4rem; flex: none; }
+  .brand .star .s1 { fill: var(--accent); }
+  .brand .star .s2 { fill: var(--gold); }
+  .brand .star .s3 { fill: var(--card); }
+  .brand-ar { font-family: var(--display-ar); font-size: 1.55rem; line-height: 1.1; margin: 0; font-weight: 700; }
+  .brand-en { font-family: var(--display); font-size: .78rem; letter-spacing: .32em; margin: 0; color: var(--muted); }
+  .tools { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .tools button { min-height: 2.75rem; padding: .35rem .9rem; }
+  .gold-rule { height: 4px; background: linear-gradient(90deg, var(--gold), var(--green) 50%, var(--accent)); opacity: .85; }
+  html.hc .gold-rule { background: var(--ink); opacity: 1; }
+
+  main { max-width: 74rem; margin: 0 auto; padding: 1.25rem; }
+  #status { min-height: 1.5em; margin: 0 0 .75rem; font-weight: 600; }
+  #status:empty { margin: 0; min-height: 0; }
+  #status.error { color: var(--bad); }
+
+  /* Greeting */
+  .greeting { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1.5rem; margin: .25rem 0 1rem; }
+  .hello { font-family: var(--display); font-size: 1.8rem; margin: 0; line-height: 1.2; }
+  html[lang="ar"] .hello { font-family: var(--display-ar); }
+  .banner { margin: 0; padding: .35rem .8rem; border-radius: 99px; background: var(--gold-soft); border: 1px solid var(--gold);
+            font-size: .88rem; color: var(--ink); max-width: 44rem; }
+
+  /* Layout: chat first, the day beside it (below it on narrow screens or with large text) */
+  .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.25rem; align-items: start; }
+  @media (max-width: 60rem) { .home-grid { grid-template-columns: minmax(0, 1fr); } }
+  .side { display: flex; flex-direction: column; gap: 1rem; }
+
+  .card, .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem; }
+  .card { margin-bottom: .8rem; }
+  .panel h2 { font-size: 1.12rem; display: flex; align-items: center; gap: .5rem; }
+  .panel h2::before { content: ""; width: .7rem; height: .7rem; flex: none; background: var(--gold);
+                      transform: rotate(45deg); border-radius: 2px; }
+  .chat-card { padding: 1.1rem 1.1rem .9rem; border-top: 4px solid var(--accent); }
+  .chat-card h2 { margin-bottom: .3rem; }
+
+  .meta { color: var(--muted); font-size: .88rem; margin: .25rem 0; }
+  .hint { font-size: .82rem; color: var(--muted); margin: .35rem 0 0; }
+  .empty { color: var(--muted); margin: .25rem 0; }
+  dl.params { display: grid; grid-template-columns: max-content 1fr; gap: .25rem .8rem; margin: .6rem 0;
+              padding: .6rem .75rem; border-radius: 10px; background: var(--bg); }
   dl.params dt { font-weight: 600; }
   dl.params dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-  .tag { display: inline-block; font-size: 0.824rem; padding: 1px 8px; border-radius: 99px; border: 1px solid currentColor; }
+  .tag { display: inline-block; font-size: .82rem; padding: 0 .5rem; border-radius: 99px; border: 1px solid currentColor; }
   .tag.high { color: var(--bad); } .tag.medium { color: var(--warn); } .tag.low { color: var(--ok); }
-  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-  button { font: inherit; min-height: 48px; padding: 8px 18px; border-radius: 8px; cursor: pointer;
+  .row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .75rem; }
+
+  button { font: inherit; min-height: 48px; padding: .45rem 1.05rem; border-radius: 10px; cursor: pointer;
            border: 1px solid var(--line); background: var(--card); color: var(--ink); }
-  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
   button.danger { color: var(--bad); border-color: var(--bad); }
-  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   button[disabled] { opacity: .55; cursor: not-allowed; }
-  input { font: inherit; width: 100%; min-height: 48px; padding: 8px 12px; border-radius: 8px;
-          border: 1px solid var(--line); background: var(--card); color: var(--ink); }
-  label { display: block; margin: 12px 0 4px; font-weight: 600; }
-  .empty { color: var(--muted); }
-  .confirm-box { margin-top: 12px; padding: 12px; border: 2px solid var(--accent); border-radius: 8px; }
-  .token { font-family: ui-monospace, Menlo, monospace; font-size: 0.824rem; overflow-wrap: anywhere;
-           padding: 10px; background: var(--bg); border-radius: 8px; }
-  #status { min-height: 1.5em; margin: 0 0 16px; font-weight: 600; }
-  #status.error { color: var(--bad); }
-  a.button { display: inline-flex; align-items: center; min-height: 48px; padding: 8px 18px; border-radius: 8px;
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible,
+  a:focus-visible, .chat-log:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  input, select { font: inherit; min-height: 48px; padding: .45rem .75rem; border-radius: 10px;
+                  border: 1px solid var(--line); background: var(--card); color: var(--ink); max-width: 100%; }
+  input[type="text"], input[type="email"], input[type="password"] { width: 100%; }
+  label { display: block; margin: .75rem 0 .25rem; font-weight: 600; }
+  .check { display: flex; align-items: center; gap: .6rem; font-weight: 400; margin: .5rem 0; min-height: 44px; }
+  .check input { width: 1.4rem; height: 1.4rem; min-height: 0; flex: none; accent-color: var(--accent); }
+  fieldset.opts { border: 0; padding: 0; margin: .6rem 0; }
+  fieldset.opts legend { font-weight: 600; padding: 0; margin-bottom: .25rem; }
+  fieldset.opts .check { display: inline-flex; margin-inline-end: 1.1rem; }
+  .confirm-box { margin-top: .75rem; padding: .75rem; border: 2px solid var(--accent); border-radius: 10px; background: var(--accent-soft); }
+  .token { font-family: ui-monospace, Menlo, monospace; font-size: .82rem; overflow-wrap: anywhere;
+           padding: .6rem; background: var(--bg); border-radius: 8px; }
+  a.button { display: inline-flex; align-items: center; min-height: 48px; padding: .45rem 1.05rem; border-radius: 10px;
              background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 600; }
-  a.button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .chat-log { max-height: 460px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
-  .chat-log:empty { display: none; }
-  .msg { padding: 10px 12px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 92%; }
-  .msg.user { align-self: flex-end; background: var(--line); }
-  .msg.kifaa { align-self: flex-start; border: 1px solid var(--line); }
-  .msg.tool { align-self: flex-start; font-size: 0.765rem; color: var(--muted); padding: 0 4px; }
-  #chat-input { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border: 1px solid var(--line);
-    border-radius: 8px; background: var(--card); color: inherit; resize: vertical; }
-  .advanced { margin-top: 16px; }
-  .advanced summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; color: var(--accent); }
-  .advanced summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  kbd { font: .765rem ui-monospace, Menlo, monospace; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; }
   .hidden { display: none !important; }
   .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
              overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .skip { position: absolute; inset-inline-start: 8px; top: -100px; z-index: 10; padding: 12px 16px;
+  .skip { position: absolute; inset-inline-start: 8px; top: -100px; z-index: 10; padding: .7rem 1rem;
           background: var(--accent); color: var(--accent-ink); border-radius: 8px; font-weight: 600; }
   .skip:focus { top: 8px; outline: 3px solid var(--ink); outline-offset: 2px; }
-  h2:focus, h2:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
-  .chat-log:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 10px; margin: 8px 0 4px; }
-  .choices button { min-height: 56px; font-weight: 600; text-align: center; }
-  .choices button .key { display: block; font-size: 0.765rem; font-weight: 400; color: var(--muted); }
-  .choices button.primary .key { color: inherit; opacity: .85; }
-  .phrases { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
-  .phrases button { min-height: 48px; border-radius: 99px; padding: 8px 16px; }
-  .chat-approvals .card { border: 2px solid var(--warn); }
-  .chat-approvals h3.group { font-size: 0.941rem; margin: 12px 0 8px; }
-  .hint { font-size: 0.824rem; color: var(--muted); margin: 6px 0 0; }
-  kbd { font: .765rem ui-monospace, Menlo, monospace; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; }
-  .msg-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 92%; }
+
+  /* Conversation */
+  .chat-log { max-height: 62vh; overflow-y: auto; display: flex; flex-direction: column; gap: .7rem; margin: .5rem 0; padding: .25rem .1rem; }
+  .chat-log:empty { display: none; }
+  .msg { padding: .7rem .9rem; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 92%; }
+  .msg.user { align-self: flex-end; background: var(--accent-soft); border: 1px solid var(--line); border-end-end-radius: 4px; }
+  .msg.kifaa { align-self: flex-start; background: var(--card); border: 1px solid var(--line);
+               border-inline-start: 4px solid var(--gold); border-end-start-radius: 4px; }
+  .msg.tool { align-self: flex-start; font-size: .76rem; color: var(--muted); padding: 0 .3rem; }
+  .msg.tool::before { content: "✦ "; color: var(--gold); }
+  .msg-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; max-width: 92%; }
   .msg-wrap .msg { max-width: 100%; }
-  button.speak { min-height: 40px; padding: 4px 12px; font-size: 0.824rem; }
+  button.speak { min-height: 40px; padding: .2rem .7rem; font-size: .82rem; border-radius: 99px; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .6rem; margin: .5rem 0 .25rem; }
+  .choices button { min-height: 3.3rem; font-weight: 600; text-align: center; }
+  .choices button .key { display: block; font-size: .76rem; font-weight: 400; color: var(--muted); }
+  .choices button.primary .key { color: inherit; opacity: .85; }
+  .phrases { display: flex; flex-wrap: wrap; gap: .5rem; margin: .35rem 0 .75rem; }
+  .phrases button { min-height: 44px; border-radius: 99px; padding: .35rem .95rem; border-color: var(--gold); background: var(--gold-soft); }
+  .chat-approvals .card { border: 2px solid var(--warn); }
+  .chat-approvals h3.group { font-size: 1rem; margin: .75rem 0 .5rem; }
+  .composer { margin-top: .5rem; padding: .6rem; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
+  #chat-input { width: 100%; font: inherit; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 12px;
+                background: var(--card); color: inherit; resize: vertical; min-height: 3.2rem; }
+  .composer .row { margin-top: .5rem; }
+  button.mic { display: inline-flex; align-items: center; gap: .4rem; }
+  button.mic::before { content: ""; width: .7rem; height: .7rem; border-radius: 50%; background: var(--bad); }
   button.mic[aria-pressed="true"] { background: var(--bad); color: #fff; border-color: var(--bad); }
-  .voice-box { margin-top: 10px; }
-  .voice-box summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; color: var(--accent); }
-  .voice-box summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .check { display: flex; align-items: center; gap: 10px; font-weight: 400; margin: 10px 0; min-height: 44px; }
-  .check input { width: 24px; height: 24px; min-height: 0; flex: none; }
-  select { font: inherit; min-height: 48px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line);
-           background: var(--card); color: var(--ink); max-width: 100%; }
-  select:focus-visible, .check input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  #mic-state:empty, #voice-note:empty { display: none; }
+  button.mic[aria-pressed="true"]::before { background: #fff; }
+  #mic-state:empty, #voice-note:empty, #chat-cost:empty, #chat-status:empty { display: none; }
+  .start-hero { text-align: center; padding: 1.25rem .5rem .5rem; }
+  .start-hero p { margin: 0 auto .75rem; max-width: 36rem; color: var(--muted); }
+
+  /* Today panel */
+  .today-date { font-family: var(--display); color: var(--muted); margin: -.2rem 0 .6rem; }
+  html[lang="ar"] .today-date { font-family: var(--display-ar); }
+  ol.timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+  ol.timeline:empty { display: none; }
+  ol.timeline li { display: grid; grid-template-columns: 3.6rem 1fr; gap: .6rem; padding: .55rem 0; border-top: 1px dashed var(--line); }
+  ol.timeline li:first-child { border-top: 0; }
+  ol.timeline .time { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+  ol.timeline .title { font-weight: 600; display: block; }
+  ol.timeline .where { display: block; font-size: .85rem; color: var(--muted); }
+  ol.timeline .leave { display: inline-block; margin-top: .2rem; font-size: .82rem; font-weight: 600; color: var(--green);
+                       padding: 0 .45rem; border: 1px solid var(--green); border-radius: 99px; }
+  ol.timeline li.past { opacity: .62; }
+  .open-tasks { margin-top: .6rem; }
+  .open-tasks h3 { font-family: var(--ui); font-size: .82rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  html[lang="ar"] .open-tasks h3 { text-transform: none; letter-spacing: 0; }
+  .open-tasks ul { margin: 0; padding-inline-start: 1.1rem; }
+  .open-tasks li::marker { color: var(--gold); }
+
+  /* Settings */
+  .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-items: start; }
+  .settings-grid > section { margin: 0; }
+  .advanced summary, .sub summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; color: var(--accent); }
+  .wide-col { grid-column: 1 / -1; }
+
+  /* Sign-in */
+  .signin-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); gap: 1.5rem; align-items: center; min-height: 60vh; }
+  @media (max-width: 52rem) { .signin-wrap { grid-template-columns: minmax(0, 1fr); min-height: 0; } }
+  .hero h2 { font-size: 2.2rem; line-height: 1.15; margin-bottom: .75rem; }
+  .hero p { color: var(--muted); max-width: 32rem; }
+  .hero .medallion { width: 5.5rem; height: 5.5rem; margin-bottom: 1rem; }
   @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
 <a id="skip" class="skip hidden" href="#chat-h" data-t="skipChat"></a>
-<header>
-  <h1 data-t="title"></h1>
-  <div class="row" style="margin:0">
-    <button id="display-btn" type="button" aria-controls="display-settings" aria-expanded="false"><span aria-hidden="true">Aa </span><span data-t="displayBtn"></span></button>
+<header class="masthead">
+  <a class="brand" href="#home" id="brand-link" data-t-label="homeBtn">
+    <svg class="star" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <rect class="s1" x="9" y="9" width="30" height="30" rx="2"/>
+      <rect class="s2" x="9" y="9" width="30" height="30" rx="2" transform="rotate(45 24 24)" opacity=".9"/>
+      <circle class="s3" cx="24" cy="24" r="7"/>
+      <circle class="s1" cx="24" cy="24" r="3.2"/>
+    </svg>
+    <span><span class="brand-ar" lang="ar" style="display:block">كفاءة</span><span class="brand-en" lang="en" style="display:block">KIFAA</span></span>
+  </a>
+  <h1 class="sr-only" data-t="title"></h1>
+  <nav class="tools" data-t-label="toolsLabel">
+    <button id="home-btn" type="button" class="hidden" data-t="homeBtn"></button>
+    <button id="settings-btn" type="button" data-t="settingsBtn"></button>
+    <button id="display-btn" type="button"><span aria-hidden="true">Aa </span><span data-t="displayBtn"></span></button>
     <button id="lang" type="button"></button>
     <button id="refresh" type="button" class="hidden" data-t="refresh"></button>
     <button id="signout" type="button" class="hidden" data-t="signOut"></button>
-  </div>
+  </nav>
 </header>
+<div class="gold-rule" aria-hidden="true"></div>
 
 <main>
-  <details id="display-settings" class="voice-box card display-card">
-    <summary data-t="displayTitle"></summary>
-    <fieldset class="opts">
-      <legend data-t="textSize"></legend>
-      <label class="check"><input type="radio" name="tsize" value="normal"> <span data-t="sizeNormal"></span></label>
-      <label class="check"><input type="radio" name="tsize" value="large"> <span data-t="sizeLarge"></span></label>
-      <label class="check"><input type="radio" name="tsize" value="xlarge"> <span data-t="sizeXLarge"></span></label>
-    </fieldset>
-    <label class="check"><input id="opt-hc" type="checkbox"> <span data-t="optContrast"></span></label>
-    <label class="check"><input id="opt-wide" type="checkbox"> <span data-t="optSpacing"></span></label>
-    <label class="check"><input id="opt-plain" type="checkbox"> <span data-t="optPlain"></span></label>
-    <p class="hint" data-t="optPlainHelp"></p>
-    <p id="prefs-note" class="hint" role="status"></p>
-  </details>
   <p id="status" role="status" aria-live="polite"></p>
 
   <!-- Sign-in -->
   <section id="signin" class="hidden" aria-labelledby="signin-h">
-    <div class="card">
-      <h2 id="signin-h" data-t="signInTitle"></h2>
-      <form id="pw-form">
-        <label for="email" data-t="email"></label>
-        <input id="email" type="email" autocomplete="username" required>
-        <label for="password" data-t="password"></label>
-        <input id="password" type="password" autocomplete="current-password">
-        <div class="row">
-          <button class="primary" type="submit" data-t="signIn"></button>
-          <button id="magic" type="button" data-t="emailLink"></button>
-        </div>
-      </form>
+    <div class="signin-wrap">
+      <div class="hero">
+        <svg class="medallion" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+          <rect x="9" y="9" width="30" height="30" rx="2" fill="var(--accent)"/>
+          <rect x="9" y="9" width="30" height="30" rx="2" transform="rotate(45 24 24)" fill="var(--gold)" opacity=".9"/>
+          <circle cx="24" cy="24" r="7" fill="var(--card)"/><circle cx="24" cy="24" r="3.2" fill="var(--accent)"/>
+        </svg>
+        <h2 data-t="heroTitle"></h2>
+        <p data-t="heroText"></p>
+      </div>
+      <div class="card">
+        <h2 id="signin-h" data-t="signInTitle"></h2>
+        <form id="pw-form">
+          <label for="email" data-t="email"></label>
+          <input id="email" type="email" autocomplete="username" required>
+          <label for="password" data-t="password"></label>
+          <input id="password" type="password" autocomplete="current-password">
+          <div class="row">
+            <button class="primary" type="submit" data-t="signIn"></button>
+            <button id="magic" type="button" data-t="emailLink"></button>
+          </div>
+        </form>
+      </div>
     </div>
   </section>
 
-  <!-- Signed in -->
+  <!-- Home (signed in): the conversation first, the day beside it -->
   <div id="app" class="hidden">
-    <p class="banner" data-t="simBanner"></p>
-
-    <section aria-labelledby="chat-h">
-      <h2 id="chat-h" data-t="chatTitle" tabindex="-1"></h2>
-      <div class="card">
-        <p id="chat-status" class="meta" style="margin-top:0" role="status"></p>
+    <div class="greeting">
+      <p id="hello" class="hello"></p>
+      <p class="banner" data-t="simBanner"></p>
+    </div>
+    <div class="home-grid">
+      <section class="card chat-card" aria-labelledby="chat-h">
+        <h2 id="chat-h" data-t="chatTitle" tabindex="-1"></h2>
+        <p id="chat-status" class="meta" role="status"></p>
         <!-- Phrases send a whole request in one action; with no open conversation they start one first. -->
         <div id="phrases" class="phrases hidden" role="group" data-t-label="phrasesLabel"></div>
         <!-- The log is not a live region: it is redrawn while KIFAA works. New replies are announced once, below. -->
@@ -186,9 +277,9 @@
         <p id="chat-busy" class="meta hidden" data-t="chatThinking"></p>
         <div id="choices" class="choices hidden" role="group" data-t-label="choicesLabel"></div>
         <div id="chat-approvals" class="chat-approvals hidden"></div>
-        <form id="chat-form" class="hidden">
+        <form id="chat-form" class="composer hidden">
           <label for="chat-input" class="sr-only" data-t="chatLabel"></label>
-          <textarea id="chat-input" rows="3" maxlength="4000" dir="auto" aria-describedby="chat-keys"></textarea>
+          <textarea id="chat-input" rows="2" maxlength="4000" dir="auto" aria-describedby="chat-keys" data-t-placeholder="chatPlaceholder"></textarea>
           <div class="row">
             <button id="mic" type="button" class="mic hidden" aria-pressed="false"></button>
             <button id="chat-send" type="submit" class="primary" data-t="chatSend"></button>
@@ -203,46 +294,78 @@
           </div>
           <p id="chat-keys" class="hint" data-t="chatKeys"></p>
         </form>
-        <details id="voice-settings" class="voice-box">
-          <summary data-t="voiceTitle"></summary>
-          <label class="check"><input id="opt-read" type="checkbox"> <span data-t="optRead"></span></label>
-          <p class="hint" data-t="optReadHelp"></p>
-          <label for="opt-rate" data-t="optRate"></label>
-          <select id="opt-rate"><option value="0.8" data-t="rateSlow"></option><option value="1" data-t="rateNormal"></option><option value="1.2" data-t="rateFast"></option></select>
-          <label for="opt-lang" data-t="optLang"></label>
-          <select id="opt-lang">
-            <option value="ar-AE">العربية (الإمارات)</option><option value="ar-SA">العربية (السعودية)</option>
-            <option value="ar-EG">العربية (مصر)</option><option value="ar-JO">العربية (الأردن)</option>
-            <option value="en-US">English (US)</option><option value="en-GB">English (UK)</option>
-          </select>
-          <label class="check"><input id="opt-autosend" type="checkbox"> <span data-t="optAutoSend"></span></label>
-          <p class="hint" data-t="optAutoSendHelp"></p>
-          <p id="voice-note" class="hint"></p>
-        </details>
-        <div class="row" id="chat-start-row"><button id="chat-start" type="button" class="primary hidden" data-t="chatStart"></button></div>
+        <div id="chat-start-row" class="start-hero">
+          <button id="chat-start" type="button" class="primary hidden" data-t="chatStart"></button>
+        </div>
         <p id="chat-cost" class="meta"></p>
-      </div>
-    </section>
+      </section>
 
-    <section aria-labelledby="pending-h">
-      <h2 id="pending-h" data-t="pendingTitle" tabindex="-1"></h2>
-      <div id="pending"></div>
-    </section>
+      <aside class="side" data-t-label="sideLabel">
+        <section class="panel" aria-labelledby="today-h">
+          <h2 id="today-h" data-t="todayTitle" tabindex="-1"></h2>
+          <p id="today-date" class="today-date"></p>
+          <ol id="today-list" class="timeline"></ol>
+          <p id="today-empty" class="empty hidden" data-t="todayEmpty"></p>
+          <div id="open-tasks" class="open-tasks hidden">
+            <h3 data-t="openTitle"></h3>
+            <ul id="open-list"></ul>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="pending-h">
+          <h2 id="pending-h" data-t="pendingTitle" tabindex="-1"></h2>
+          <div id="pending"></div>
+        </section>
+        <section id="approved-panel" class="panel hidden" aria-labelledby="approved-h">
+          <h2 id="approved-h" data-t="approvedTitle" tabindex="-1"></h2>
+          <div id="approved"></div>
+        </section>
+        <section id="memories-panel" class="panel hidden" aria-labelledby="memories-h">
+          <h2 id="memories-h" data-t="memoriesTitle" tabindex="-1"></h2>
+          <div id="memories"></div>
+        </section>
+      </aside>
+    </div>
+  </div>
 
-    <section aria-labelledby="approved-h">
-      <h2 id="approved-h" data-t="approvedTitle" tabindex="-1"></h2>
-      <div id="approved"></div>
-    </section>
+  <!-- Settings: display (also before sign-in), voice, travel, sessions, history -->
+  <div id="view-settings" class="hidden">
+    <h2 id="settings-h" data-t="settingsTitle" tabindex="-1" style="font-size:1.7rem"></h2>
+    <div class="settings-grid">
+      <section id="display-settings" class="panel" aria-labelledby="display-h">
+        <h2 id="display-h" data-t="displayTitle" tabindex="-1"></h2>
+        <fieldset class="opts">
+          <legend data-t="textSize"></legend>
+          <label class="check"><input type="radio" name="tsize" value="normal"> <span data-t="sizeNormal"></span></label>
+          <label class="check"><input type="radio" name="tsize" value="large"> <span data-t="sizeLarge"></span></label>
+          <label class="check"><input type="radio" name="tsize" value="xlarge"> <span data-t="sizeXLarge"></span></label>
+        </fieldset>
+        <label class="check"><input id="opt-hc" type="checkbox"> <span data-t="optContrast"></span></label>
+        <label class="check"><input id="opt-wide" type="checkbox"> <span data-t="optSpacing"></span></label>
+        <label class="check"><input id="opt-plain" type="checkbox"> <span data-t="optPlain"></span></label>
+        <p class="hint" data-t="optPlainHelp"></p>
+        <p id="prefs-note" class="hint" role="status"></p>
+      </section>
 
-    <section aria-labelledby="memories-h">
-      <h2 id="memories-h" data-t="memoriesTitle" tabindex="-1"></h2>
-      <div id="memories"></div>
-    </section>
+      <section id="voice-settings" class="panel" aria-labelledby="voice-h">
+        <h2 id="voice-h" data-t="voiceTitle"></h2>
+        <label class="check"><input id="opt-read" type="checkbox"> <span data-t="optRead"></span></label>
+        <p class="hint" data-t="optReadHelp"></p>
+        <label for="opt-rate" data-t="optRate"></label>
+        <select id="opt-rate"><option value="0.8" data-t="rateSlow"></option><option value="1" data-t="rateNormal"></option><option value="1.2" data-t="rateFast"></option></select>
+        <label for="opt-lang" data-t="optLang"></label>
+        <select id="opt-lang">
+          <option value="ar-AE">العربية (الإمارات)</option><option value="ar-SA">العربية (السعودية)</option>
+          <option value="ar-EG">العربية (مصر)</option><option value="ar-JO">العربية (الأردن)</option>
+          <option value="en-US">English (US)</option><option value="en-GB">English (UK)</option>
+        </select>
+        <label class="check"><input id="opt-autosend" type="checkbox"> <span data-t="optAutoSend"></span></label>
+        <p class="hint" data-t="optAutoSendHelp"></p>
+        <p id="voice-note" class="hint"></p>
+      </section>
 
-    <section aria-labelledby="travel-h">
-      <h2 id="travel-h" data-t="travelTitle"></h2>
-      <div class="card">
-        <p class="meta" style="margin-top:0" data-t="travelHelp"></p>
+      <section id="travel-settings" class="panel signed-only" aria-labelledby="travel-h">
+        <h2 id="travel-h" data-t="travelTitle"></h2>
+        <p class="meta" data-t="travelHelp"></p>
         <form id="places-form">
           <label for="home-addr" data-t="homeAddr"></label>
           <input id="home-addr" type="text" maxlength="300" autocomplete="off">
@@ -250,37 +373,35 @@
           <input id="work-addr" type="text" maxlength="300" autocomplete="off">
           <div class="row"><button id="save-places" type="submit" class="primary" data-t="saveAddr"></button></div>
         </form>
-      </div>
-      <div class="card">
-        <h3 data-t="tgTitle"></h3>
+        <h3 style="margin-top:1.1rem" data-t="tgTitle"></h3>
         <p id="tg-status" class="meta"></p>
         <div class="row">
           <button id="tg-link" type="button" class="primary" data-t="tgLink"></button>
           <button id="tg-unlink" type="button" class="danger hidden" data-t="tgUnlink"></button>
         </div>
-        <div id="tg-box" class="hidden" style="margin-top:12px"></div>
-      </div>
-    </section>
+        <div id="tg-box" class="hidden" style="margin-top:.75rem"></div>
+      </section>
 
-    <section aria-labelledby="sessions-h">
-      <h2 id="sessions-h" data-t="sessionsTitle" tabindex="-1"></h2>
-      <p class="meta" data-t="sessionsHelp"></p>
-      <div id="sessions"></div>
-      <div class="row">
-        <button id="end-all" type="button" class="danger" data-t="endAll"></button>
-      </div>
-      <details id="advanced" class="advanced">
-        <summary data-t="advancedTitle"></summary>
-        <p class="meta" data-t="advancedHelp"></p>
-        <div class="row"><button id="start-session" type="button" data-t="startSession"></button></div>
-        <div id="new-token" class="card hidden" style="margin-top:12px"></div>
-      </details>
-    </section>
+      <section class="panel signed-only" aria-labelledby="sessions-h">
+        <h2 id="sessions-h" data-t="sessionsTitle" tabindex="-1"></h2>
+        <p class="meta" data-t="sessionsHelp"></p>
+        <div id="sessions"></div>
+        <div class="row">
+          <button id="end-all" type="button" class="danger" data-t="endAll"></button>
+        </div>
+        <details id="advanced" class="advanced">
+          <summary data-t="advancedTitle"></summary>
+          <p class="meta" data-t="advancedHelp"></p>
+          <div class="row"><button id="start-session" type="button" data-t="startSession"></button></div>
+          <div id="new-token" class="card hidden" style="margin-top:.75rem"></div>
+        </details>
+      </section>
 
-    <section aria-labelledby="history-h">
-      <h2 id="history-h" data-t="historyTitle"></h2>
-      <div id="history"></div>
-    </section>
+      <section class="panel signed-only wide-col" aria-labelledby="history-h">
+        <h2 id="history-h" data-t="historyTitle"></h2>
+        <div id="history"></div>
+      </section>
+    </div>
   </div>
 </main>
 
@@ -357,7 +478,7 @@ const T = {
     chatKeys: "Enter sends, Shift+Enter adds a line. Alt+M jumps here, Alt+V speaks, Alt+R reads the last reply, Alt+1 to Alt+4 pick an answer, Esc cancels an approval or stops reading.",
     chatReplied: "KIFAA replied:", choicesReady: "answer choices below. Press Alt+1 for the first.",
     chatSending: "Sent. KIFAA is working on it.",
-    chatApprovalsTitle: "Waiting for your approval", pendingInChat: "These requests are shown in the chat above.",
+    chatApprovalsTitle: "Waiting for your approval", pendingInChat: "Shown in the conversation, under KIFAA's reply.",
     goToChat: "Go to them",
     micStart: "Speak", micStop: "Stop listening", listening: "Listening… speak now, then press Stop listening.",
     heard: "Check the text, then press Send.", micNoSpeech: "I didn't hear anything. Try again.",
@@ -373,7 +494,14 @@ const T = {
     optAutoSendHelp: "Fewer steps, but mistakes in what was heard are sent too. KIFAA checks names, times and amounts back with you.",
     noVoices: "This browser has no voice for reading aloud in this language.",
     choicesSpoken: "Choices:",
-    displayTitle: "Display and reading", displayBtn: "Display", textSize: "Text size", sizeNormal: "Normal", sizeLarge: "Large", sizeXLarge: "Extra large",
+    displayTitle: "Display and reading", displayBtn: "Display",
+    homeBtn: "Home", settingsBtn: "Settings", settingsTitle: "Settings", toolsLabel: "Page tools", sideLabel: "Your day",
+    todayTitle: "Today", todayEmpty: "Nothing with a time today.", openTitle: "Open tasks",
+    leaveBy: "Leave by", driveMin: "min drive",
+    heroTitle: "Your day, calmly in order.",
+    heroText: "KIFAA plans with you, reminds you when to leave, and asks before anything is done on your behalf. Sign in to continue.",
+    chatPlaceholder: "Type, or press Speak…",
+    greetMorning: "Good morning", greetAfternoon: "Good afternoon", greetEvening: "Good evening", textSize: "Text size", sizeNormal: "Normal", sizeLarge: "Large", sizeXLarge: "Extra large",
     optContrast: "High contrast", optSpacing: "More space between lines and words",
     optPlain: "Plain language: KIFAA uses short, simple sentences and asks one thing at a time",
     optPlainHelp: "Changes how KIFAA writes, from your next message. These settings are saved to your account when you're signed in.",
@@ -443,7 +571,7 @@ const T = {
     chatKeys: "Enter للإرسال، و Shift+Enter لسطر جديد. Alt+M للانتقال إلى هنا، و Alt+V للتحدث، و Alt+R لقراءة آخر رد، و Alt+1 حتى Alt+4 لاختيار رد، و Esc لإلغاء الموافقة أو إيقاف القراءة.",
     chatReplied: "ردّ كفاءة:", choicesReady: "خيارات للرد بالأسفل. اضغط Alt+1 للخيار الأول.",
     chatSending: "أُرسلت. كفاءة يعمل على طلبك.",
-    chatApprovalsTitle: "بانتظار موافقتك", pendingInChat: "هذه الطلبات معروضة في المحادثة أعلاه.",
+    chatApprovalsTitle: "بانتظار موافقتك", pendingInChat: "معروضة في المحادثة، تحت ردّ كفاءة.",
     goToChat: "انتقل إليها",
     micStart: "تحدّث", micStop: "إيقاف الاستماع", listening: "أستمع إليك… تحدّث الآن، ثم اضغط إيقاف الاستماع.",
     heard: "راجع النص، ثم اضغط إرسال.", micNoSpeech: "لم أسمع شيئًا. حاول مرة أخرى.",
@@ -459,7 +587,14 @@ const T = {
     optAutoSendHelp: "خطوات أقل، لكن الأخطاء في ما سُمع تُرسل أيضًا. كفاءة يتأكد معك من الأسماء والأوقات والمبالغ.",
     noVoices: "لا يوجد في هذا المتصفح صوت للقراءة بهذه اللغة.",
     choicesSpoken: "الخيارات:",
-    displayTitle: "العرض والقراءة", displayBtn: "العرض", textSize: "حجم النص", sizeNormal: "عادي", sizeLarge: "كبير", sizeXLarge: "كبير جدًا",
+    displayTitle: "العرض والقراءة", displayBtn: "العرض",
+    homeBtn: "الرئيسية", settingsBtn: "الإعدادات", settingsTitle: "الإعدادات", toolsLabel: "أدوات الصفحة", sideLabel: "يومك",
+    todayTitle: "اليوم", todayEmpty: "لا شيء بوقت محدد اليوم.", openTitle: "مهام مفتوحة",
+    leaveBy: "اخرج قبل", driveMin: "دقيقة بالسيارة",
+    heroTitle: "يومك، مرتّب بهدوء.",
+    heroText: "كفاءة يخطط معك، ويذكّرك متى تخرج، ويستأذنك قبل أي شيء يُنفَّذ باسمك. سجّل الدخول للمتابعة.",
+    chatPlaceholder: "اكتب، أو اضغط تحدّث…",
+    greetMorning: "صباح الخير", greetAfternoon: "مساء الخير", greetEvening: "مساء الخير", textSize: "حجم النص", sizeNormal: "عادي", sizeLarge: "كبير", sizeXLarge: "كبير جدًا",
     optContrast: "تباين عالٍ", optSpacing: "مسافات أكبر بين الأسطر والكلمات",
     optPlain: "لغة بسيطة: كفاءة يكتب بجمل قصيرة وسهلة ويسأل عن شيء واحد في كل مرة",
     optPlainHelp: "يغيّر طريقة كتابة كفاءة بدءًا من رسالتك التالية. تُحفظ هذه الإعدادات في حسابك عند تسجيل الدخول.",
@@ -480,6 +615,8 @@ function applyLang() {
   document.title = t("title");
   document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
   document.querySelectorAll("[data-t-label]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.tLabel)); });
+  document.querySelectorAll("[data-t-placeholder]").forEach((el) => { el.setAttribute("placeholder", t(el.dataset.tPlaceholder)); });
+  if (typeof renderHello === "function") renderHello();
   renderPhrases();
   if (typeof micLabel === "function" && $("mic")) { micLabel(); if (!voice.sttLang) $("opt-lang").value = sttLang(); }
   $("lang").textContent = t("langBtn");
@@ -676,14 +813,76 @@ async function loadAll() {
     db.from("sessions").select("id, channel, started_at, expires_at").eq("status", "active").is("revoked_at", null).gt("expires_at", now).order("started_at", { ascending: false }),
     db.rpc("get_travel_settings"),
   ]);
+  loadToday();
   const failed = [pending, approved, history, memories, sessions, travel].find((r) => r.error);
   if (failed) return say(errMsg(failed.error), true);
   renderPending(pending.data);
   fill("approved", approved.data, (r) => consentCard(r, "approved"), "noApproved");
   fill("history", history.data, (r) => consentCard(r, "history"), "noHistory");
   fill("memories", memories.data, memoryCard, "noMemories");
+  $("approved-panel").classList.toggle("hidden", !approved.data.length);
+  $("memories-panel").classList.toggle("hidden", !memories.data.length);
   fill("sessions", sessions.data, sessionCard, "noSessions");
   renderTravel(travel.data || {});
+}
+
+// ---------- Views: Home (conversation + today) and Settings ----------
+let view = location.hash === "#settings" ? "settings" : "home";
+let profileName = "";
+function renderView() {
+  const signedIn = !!signedInUser;
+  const settings = view === "settings";
+  $("view-settings").classList.toggle("hidden", !settings);
+  $("app").classList.toggle("hidden", settings || !signedIn);
+  $("signin").classList.toggle("hidden", settings || signedIn);
+  document.querySelectorAll(".signed-only").forEach((n) => n.classList.toggle("hidden", !signedIn));
+  $("settings-btn").classList.toggle("hidden", settings);
+  $("home-btn").classList.toggle("hidden", !settings);
+  $("skip").classList.toggle("hidden", !signedIn || settings);
+}
+function showView(v) {
+  view = v;
+  history.replaceState(null, "", v === "settings" ? "#settings" : location.pathname + location.search);
+  renderView();
+  if (v === "settings") $("settings-h").focus();
+  else if (signedInUser) $("chat-h").focus();
+  window.scrollTo(0, 0);
+}
+$("settings-btn").addEventListener("click", () => showView("settings"));
+$("home-btn").addEventListener("click", () => showView("home"));
+$("brand-link").addEventListener("click", (ev) => { ev.preventDefault(); showView("home"); });
+window.addEventListener("hashchange", () => { view = location.hash === "#settings" ? "settings" : "home"; renderView(); });
+
+function renderHello() {
+  const h = new Date().getHours();
+  const g = t(h < 12 ? "greetMorning" : h < 18 ? "greetAfternoon" : "greetEvening");
+  $("hello").textContent = profileName ? g + "، ".replace("، ", lang === "ar" ? "، " : ", ") + profileName : g;
+}
+function fmtClock(iso, tz) {
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: tz }).format(new Date(iso));
+}
+async function loadToday() {
+  const [today, prof] = await Promise.all([db.rpc("get_today"), db.from("profiles").select("display_name").maybeSingle()]);
+  if (!prof.error && prof.data) { profileName = (prof.data.display_name || "").trim().slice(0, 40); }
+  renderHello();
+  if (today.error || !today.data) return;
+  const d = today.data, tz = d.timezone || undefined;
+  try {
+    $("today-date").textContent = new Intl.DateTimeFormat(lang === "ar" ? "ar" : "en-GB",
+      { weekday: "long", day: "numeric", month: "long", timeZone: tz }).format(new Date());
+  } catch { $("today-date").textContent = d.date || ""; }
+  const now = Date.now();
+  $("today-list").replaceChildren(...(d.timed || []).map((x) => {
+    const parts = [el("span", { class: "title", dir: "auto", text: x.title })];
+    if (x.location) parts.push(el("span", { class: "where", dir: "auto", text: x.location }));
+    if (x.leave_by) parts.push(el("span", { class: "leave",
+      text: t("leaveBy") + " " + fmtClock(x.leave_by, tz) + (x.travel_minutes ? " · " + x.travel_minutes + " " + t("driveMin") : "") }));
+    return el("li", { class: new Date(x.due_at).getTime() < now ? "past" : "" },
+      el("span", { class: "time", text: fmtClock(x.due_at, tz) }), el("div", {}, ...parts));
+  }));
+  $("today-empty").classList.toggle("hidden", (d.timed || []).length > 0);
+  $("open-list").replaceChildren(...(d.open || []).map((x) => el("li", { dir: "auto", text: x.title })));
+  $("open-tasks").classList.toggle("hidden", !(d.open || []).length);
 }
 
 // ---------- Chat (kifaa-chat edge function; the Anthropic key stays on the server) ----------
@@ -707,6 +906,7 @@ async function chatCall(body) {
 function chatView(mode, statusKey) {
   // mode: "off" (no chat possible), "idle" (can start), "open" (conversation running)
   $("chat-start").classList.toggle("hidden", mode !== "idle");
+  $("chat-start-row").classList.toggle("hidden", mode !== "idle");
   $("phrases").classList.toggle("hidden", mode === "off");
   chat.mode = mode;
   $("chat-form").classList.toggle("hidden", mode !== "open");
@@ -1097,23 +1297,15 @@ $("opt-hc").addEventListener("change", (e) => { display.contrast = e.target.chec
 $("opt-wide").addEventListener("change", (e) => { display.spacing = e.target.checked ? "wide" : "normal"; saveDisplay(); });
 $("opt-plain").addEventListener("change", (e) => { display.plain_language = e.target.checked; saveDisplay(); });
 applyDisplay();
-$("display-btn").addEventListener("click", () => {
-  const d = $("display-settings");
-  d.open = !d.open;
-  if (d.open) { d.scrollIntoView({ block: "start" }); d.querySelector("summary").focus(); }
-});
-$("display-settings").addEventListener("toggle", () =>
-  $("display-btn").setAttribute("aria-expanded", $("display-settings").open ? "true" : "false"));
+$("display-btn").addEventListener("click", () => { showView("settings"); $("display-h").focus(); });
 
 // ---------- Auth ----------
 async function showFor(session) {
   const signedIn = !!session;
-  $("signin").classList.toggle("hidden", signedIn);
-  $("app").classList.toggle("hidden", !signedIn);
+  signedInUser = signedIn ? session.user.id : null;
+  renderView();
   $("signout").classList.toggle("hidden", !signedIn);
   $("refresh").classList.toggle("hidden", !signedIn);
-  $("skip").classList.toggle("hidden", !signedIn);
-  signedInUser = signedIn ? session.user.id : null;
   if (signedIn) {
     loadDisplayFromAccount();
     say(t("loading"));
@@ -1130,6 +1322,7 @@ async function showFor(session) {
     $("tg-box").classList.add("hidden");
     $("tg-box").replaceChildren();
     for (const id of ["home-addr", "work-addr"]) { $(id).value = ""; delete $(id).dataset.dirty; }
+    profileName = ""; $("today-list").replaceChildren(); $("open-list").replaceChildren();
   }
 }
 
