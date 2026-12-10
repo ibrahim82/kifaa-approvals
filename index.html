@@ -41,7 +41,7 @@
            border: 1px solid var(--line); background: var(--card); color: var(--ink); }
   button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   button.danger { color: var(--bad); border-color: var(--bad); }
-  button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   button[disabled] { opacity: .55; cursor: not-allowed; }
   input { font: inherit; width: 100%; min-height: 48px; padding: 8px 12px; border-radius: 8px;
           border: 1px solid var(--line); background: var(--card); color: var(--ink); }
@@ -55,6 +55,14 @@
   a.button { display: inline-flex; align-items: center; min-height: 48px; padding: 8px 18px; border-radius: 8px;
              background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 600; }
   a.button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .chat-log { max-height: 460px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+  .chat-log:empty { display: none; }
+  .msg { padding: 10px 12px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 92%; }
+  .msg.user { align-self: flex-end; background: var(--line); }
+  .msg.kifaa { align-self: flex-start; border: 1px solid var(--line); }
+  .msg.tool { align-self: flex-start; font-size: 13px; color: var(--muted); padding: 0 4px; }
+  #chat-input { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--card); color: inherit; resize: vertical; }
   .hidden { display: none !important; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
@@ -92,6 +100,25 @@
   <!-- Signed in -->
   <div id="app" class="hidden">
     <p class="banner" data-t="simBanner"></p>
+
+    <section aria-labelledby="chat-h">
+      <h2 id="chat-h" data-t="chatTitle"></h2>
+      <div class="card">
+        <p id="chat-status" class="meta" style="margin-top:0"></p>
+        <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-labelledby="chat-h"></div>
+        <p id="chat-busy" class="meta hidden" data-t="chatThinking"></p>
+        <form id="chat-form" class="hidden">
+          <label for="chat-input" class="sr-only" data-t="chatLabel"></label>
+          <textarea id="chat-input" rows="3" maxlength="4000" dir="auto"></textarea>
+          <div class="row">
+            <button id="chat-send" type="submit" class="primary" data-t="chatSend"></button>
+            <button id="chat-end" type="button" data-t="chatEnd"></button>
+          </div>
+        </form>
+        <div class="row" id="chat-start-row"><button id="chat-start" type="button" class="primary hidden" data-t="chatStart"></button></div>
+        <p id="chat-cost" class="meta"></p>
+      </div>
+    </section>
 
     <section aria-labelledby="pending-h">
       <h2 id="pending-h" data-t="pendingTitle"></h2>
@@ -201,6 +228,18 @@ const T = {
     tgLink: "Link Telegram", tgRelink: "Link a different chat", tgUnlink: "Turn off Telegram alerts",
     tgUnlinked: "Telegram alerts are off.", tgOpen: "Open Telegram",
     tgLinkHelp: "Open Telegram and tap Start. This link works once and expires", tgManual: "If it doesn't open, send this to",
+    chatTitle: "Chat with KIFAA",
+    chatIntro: "Start a conversation to plan your day, add tasks or have KIFAA prepare something. Each conversation is capped at $3 of Claude usage. Your messages are processed by Anthropic and kept in KIFAA's Anthropic workspace until deleted.",
+    chatStart: "Start a conversation", chatSend: "Send", chatEnd: "End conversation", chatLabel: "Message to KIFAA",
+    chatThinking: "KIFAA is working on it…", chatUsed: "KIFAA used", chatCost: "Cost so far:", chatOf: "of",
+    chatEnded: "Conversation ended. Its token was revoked.", chatClosed: "This conversation has ended. Start a new one.",
+    chatBudget: "This conversation reached its $3 limit. End it and start a new one.",
+    chatNoAccess: "Chat isn't turned on for this account.",
+    chatNotConfigured: "Chat isn't set up yet: the Anthropic API key hasn't been saved in Supabase.",
+    chatDailyLimit: "You've reached today's limit of new conversations. Try again tomorrow.",
+    chatCannotSend: "KIFAA can't take a new message right now. If the cost limit was reached, start a new conversation.",
+    chatAnthropicAuth: "KIFAA couldn't reach Claude: the Anthropic API key was refused.",
+    chatError: "Something went wrong talking to KIFAA. Try again.", chatSignedOut: "You're signed out.",
   },
   ar: {
     title: "موافقات كفاءة", langBtn: "English", refresh: "تحديث", signOut: "تسجيل الخروج",
@@ -242,6 +281,18 @@ const T = {
     tgLink: "ربط تيليجرام", tgRelink: "ربط محادثة أخرى", tgUnlink: "إيقاف تنبيهات تيليجرام",
     tgUnlinked: "توقفت تنبيهات تيليجرام.", tgOpen: "افتح تيليجرام",
     tgLinkHelp: "افتح تيليجرام واضغط Start. يعمل هذا الرابط مرة واحدة وينتهي", tgManual: "إذا لم يُفتح، أرسل هذا إلى",
+    chatTitle: "تحدّث مع كفاءة",
+    chatIntro: "ابدأ محادثة لتخطيط يومك أو إضافة مهام أو طلب تجهيز شيء ما. لكل محادثة حد أقصى 3 دولارات من استخدام Claude. تُعالَج رسائلك لدى Anthropic وتُحفظ في مساحة كفاءة لديها حتى تُحذف.",
+    chatStart: "ابدأ محادثة", chatSend: "إرسال", chatEnd: "إنهاء المحادثة", chatLabel: "رسالتك إلى كفاءة",
+    chatThinking: "كفاءة يعمل على طلبك…", chatUsed: "استخدم كفاءة", chatCost: "التكلفة حتى الآن:", chatOf: "من",
+    chatEnded: "انتهت المحادثة وأُلغي رمزها.", chatClosed: "انتهت هذه المحادثة. ابدأ محادثة جديدة.",
+    chatBudget: "وصلت هذه المحادثة إلى حدها البالغ 3 دولارات. أنهِها وابدأ محادثة جديدة.",
+    chatNoAccess: "المحادثة غير مفعّلة لهذا الحساب.",
+    chatNotConfigured: "المحادثة غير جاهزة بعد: لم يُحفظ مفتاح Anthropic في Supabase.",
+    chatDailyLimit: "وصلت إلى حد المحادثات الجديدة لهذا اليوم. حاول غدًا.",
+    chatCannotSend: "لا يستطيع كفاءة استقبال رسالة جديدة الآن. إذا بلغت المحادثة حد التكلفة، ابدأ محادثة جديدة.",
+    chatAnthropicAuth: "تعذّر على كفاءة الوصول إلى Claude: رُفض مفتاح Anthropic.",
+    chatError: "حدث خطأ أثناء التواصل مع كفاءة. حاول مرة أخرى.", chatSignedOut: "أنت غير مسجّل الدخول.",
   },
 };
 let lang = localStorage.getItem("kifaa-lang") || ((navigator.language || "").startsWith("ar") ? "ar" : "en");
@@ -430,6 +481,120 @@ async function loadAll() {
   renderTravel(travel.data || {});
 }
 
+// ---------- Chat (kifaa-chat edge function; the Anthropic key stays on the server) ----------
+const CHAT_URL = SUPABASE_URL + "/functions/v1/kifaa-chat";
+const chat = { id: null, timer: null, last: null, replies: 0, polls: 0 };
+const CHAT_ERRORS = { no_access: "chatNoAccess", not_configured: "chatNotConfigured", daily_limit: "chatDailyLimit",
+  conversation_closed: "chatClosed", not_found: "chatClosed", cannot_send: "chatCannotSend", anthropic_auth: "chatAnthropicAuth",
+  not_signed_in: "chatSignedOut" };
+
+async function chatCall(body) {
+  const { data } = await db.auth.getSession();
+  const token = data.session && data.session.access_token;
+  if (!token) throw Object.assign(new Error(t("chatSignedOut")), { code: "not_signed_in" });
+  const res = await fetch(CHAT_URL, { method: "POST", body: JSON.stringify(body),
+    headers: { "content-type": "application/json", authorization: "Bearer " + token } });
+  let out = {};
+  try { out = await res.json(); } catch { /* empty body */ }
+  if (!res.ok) throw Object.assign(new Error(t(CHAT_ERRORS[out.error] || "chatError")), { code: out.error });
+  return out;
+}
+function chatView(mode, statusKey) {
+  // mode: "off" (no chat possible), "idle" (can start), "open" (conversation running)
+  $("chat-start").classList.toggle("hidden", mode !== "idle");
+  $("chat-form").classList.toggle("hidden", mode !== "open");
+  if (mode !== "open") $("chat-busy").classList.add("hidden");
+  if (statusKey !== undefined) $("chat-status").textContent = statusKey ? t(statusKey) : "";
+}
+function renderChat(s) {
+  chat.last = s;
+  const log = $("chat-log");
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  log.replaceChildren(...(s.messages || []).map((m) =>
+    m.role === "tool" ? el("div", { class: "msg tool", text: t("chatUsed") + ": " + m.text })
+                      : el("div", { class: "msg " + (m.role === "user" ? "user" : "kifaa"), dir: "auto", text: m.text })));
+  if (atBottom || s.busy) log.scrollTop = log.scrollHeight;
+  $("chat-busy").classList.toggle("hidden", !s.busy);
+  $("chat-cost").textContent = s.cost_usd == null ? "" :
+    t("chatCost") + " $" + s.cost_usd.toFixed(2) + " " + t("chatOf") + " $" + (s.budget_usd || 3).toFixed(2);
+  if (s.stop === "budget_reached") $("chat-status").textContent = t("chatBudget");
+}
+function schedulePoll(ms) { clearTimeout(chat.timer); chat.timer = setTimeout(pollChat, ms); }
+async function pollChat() {
+  if (!chat.id) return;
+  let s;
+  try { s = await chatCall({ action: "poll", conversation_id: chat.id }); }
+  catch (e) {
+    if (e.code === "not_found" || e.code === "not_signed_in") return resetChat(e.code === "not_found" ? "chatClosed" : "");
+    $("chat-status").textContent = e.message;
+    if (++chat.polls < 200) schedulePoll(5000);
+    return;
+  }
+  renderChat(s);
+  if (s.status !== "active") { chat.id = null; return chatView("idle", "chatClosed"); }
+  const replies = (s.messages || []).filter((m) => m.role === "kifaa").length;
+  if (replies > chat.replies) { chat.replies = replies; loadAll(); } // KIFAA may have filed a request or saved something
+  if (s.busy && ++chat.polls < 200) schedulePoll(2500);
+}
+function resetChat(statusKey = "chatIntro") {
+  clearTimeout(chat.timer);
+  Object.assign(chat, { id: null, timer: null, last: null, replies: 0, polls: 0 });
+  $("chat-log").replaceChildren();
+  $("chat-cost").textContent = "";
+  $("chat-input").value = "";
+  chatView("idle", statusKey);
+}
+async function loadChat() {
+  let st;
+  try { st = await chatCall({ action: "status" }); }
+  catch (e) { return chatView("off", e.code === "not_signed_in" ? "" : "chatError"); }
+  if (!st.has_access) return chatView("off", "chatNoAccess");
+  if (!st.configured) return chatView("off", "chatNotConfigured");
+  if (!st.open_conversation || st.open_conversation.status !== "active") {
+    if (!chat.id) chatView("idle", "chatIntro");
+    return;
+  }
+  chat.id = st.open_conversation.conversation_id;
+  chatView("open", "");
+  chat.polls = 0;
+  await pollChat();
+}
+
+$("chat-start").addEventListener("click", () => busy([$("chat-start")], async () => {
+  try {
+    const r = await chatCall({ action: "start" });
+    resetChat("");
+    chat.id = r.conversation_id;
+    chatView("open", "");
+    await pollChat();
+    $("chat-input").focus();
+  } catch (e) { $("chat-status").textContent = e.message; }
+}));
+$("chat-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const text = $("chat-input").value.trim();
+  if (!text || !chat.id) return;
+  busy([$("chat-send")], async () => {
+    try {
+      await chatCall({ action: "send", conversation_id: chat.id, text });
+      $("chat-input").value = "";
+      const s = chat.last || { messages: [] };
+      renderChat({ ...s, messages: [...(s.messages || []), { role: "user", text }], busy: true, stop: null });
+      $("chat-status").textContent = "";
+      chat.polls = 0;
+      schedulePoll(2000);
+    } catch (e) { $("chat-status").textContent = e.message; }
+  });
+});
+$("chat-input").addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); $("chat-form").requestSubmit(); }
+});
+$("chat-end").addEventListener("click", () => busy([$("chat-end"), $("chat-send")], async () => {
+  if (!chat.id) return;
+  try { await chatCall({ action: "end", conversation_id: chat.id }); resetChat("chatEnded"); await loadAll(); }
+  catch (e) { $("chat-status").textContent = e.message; }
+}));
+
 // ---------- Auth ----------
 async function showFor(session) {
   const signedIn = !!session;
@@ -441,7 +606,9 @@ async function showFor(session) {
     say(t("loading"));
     await loadAll();
     if ($("status").textContent === t("loading")) say(t("signedInAs") + " " + (session.user.email || ""));
+    loadChat();
   } else {
+    resetChat("");
     $("new-token").classList.add("hidden");
     $("new-token").replaceChildren();
     $("tg-box").classList.add("hidden");
@@ -534,7 +701,7 @@ $("lang").addEventListener("click", async () => {
   localStorage.setItem("kifaa-lang", lang);
   applyLang();
   const { data } = await db.auth.getSession();
-  if (data.session) await loadAll();
+  if (data.session) { await loadAll(); if (chat.last) renderChat(chat.last); else if (!chat.id) loadChat(); }
 });
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState !== "visible") return;
