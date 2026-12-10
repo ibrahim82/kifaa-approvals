@@ -33,6 +33,10 @@
   /* No letter-spacing: it breaks the joining of Arabic letters. */
   html.wide body { line-height: 1.85; word-spacing: .14em; }
   html.wide p, html.wide .msg { max-width: 70ch; }
+  .display-card { margin: 0 0 16px; }
+  .display-card > summary { font-weight: 600; font-size: 1.06rem; color: var(--ink); }
+  .display-card > summary::before { content: "Aa"; display: inline-flex; align-items: center; justify-content: center;
+    min-width: 2rem; margin-inline-end: 10px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; font-weight: 700; }
   fieldset.opts { border: 0; padding: 0; margin: 10px 0; }
   fieldset.opts legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
   fieldset.opts .check { display: inline-flex; margin-inline-end: 18px; }
@@ -125,6 +129,7 @@
 <header>
   <h1 data-t="title"></h1>
   <div class="row" style="margin:0">
+    <button id="display-btn" type="button" aria-controls="display-settings" aria-expanded="false"><span aria-hidden="true">Aa </span><span data-t="displayBtn"></span></button>
     <button id="lang" type="button"></button>
     <button id="refresh" type="button" class="hidden" data-t="refresh"></button>
     <button id="signout" type="button" class="hidden" data-t="signOut"></button>
@@ -132,7 +137,7 @@
 </header>
 
 <main>
-  <details id="display-settings" class="voice-box" style="margin:0 0 12px">
+  <details id="display-settings" class="voice-box card display-card">
     <summary data-t="displayTitle"></summary>
     <fieldset class="opts">
       <legend data-t="textSize"></legend>
@@ -368,7 +373,7 @@ const T = {
     optAutoSendHelp: "Fewer steps, but mistakes in what was heard are sent too. KIFAA checks names, times and amounts back with you.",
     noVoices: "This browser has no voice for reading aloud in this language.",
     choicesSpoken: "Choices:",
-    displayTitle: "Display and reading", textSize: "Text size", sizeNormal: "Normal", sizeLarge: "Large", sizeXLarge: "Extra large",
+    displayTitle: "Display and reading", displayBtn: "Display", textSize: "Text size", sizeNormal: "Normal", sizeLarge: "Large", sizeXLarge: "Extra large",
     optContrast: "High contrast", optSpacing: "More space between lines and words",
     optPlain: "Plain language: KIFAA uses short, simple sentences and asks one thing at a time",
     optPlainHelp: "Changes how KIFAA writes, from your next message. These settings are saved to your account when you're signed in.",
@@ -454,7 +459,7 @@ const T = {
     optAutoSendHelp: "خطوات أقل، لكن الأخطاء في ما سُمع تُرسل أيضًا. كفاءة يتأكد معك من الأسماء والأوقات والمبالغ.",
     noVoices: "لا يوجد في هذا المتصفح صوت للقراءة بهذه اللغة.",
     choicesSpoken: "الخيارات:",
-    displayTitle: "العرض والقراءة", textSize: "حجم النص", sizeNormal: "عادي", sizeLarge: "كبير", sizeXLarge: "كبير جدًا",
+    displayTitle: "العرض والقراءة", displayBtn: "العرض", textSize: "حجم النص", sizeNormal: "عادي", sizeLarge: "كبير", sizeXLarge: "كبير جدًا",
     optContrast: "تباين عالٍ", optSpacing: "مسافات أكبر بين الأسطر والكلمات",
     optPlain: "لغة بسيطة: كفاءة يكتب بجمل قصيرة وسهلة ويسأل عن شيء واحد في كل مرة",
     optPlainHelp: "يغيّر طريقة كتابة كفاءة بدءًا من رسالتك التالية. تُحفظ هذه الإعدادات في حسابك عند تسجيل الدخول.",
@@ -1092,6 +1097,13 @@ $("opt-hc").addEventListener("change", (e) => { display.contrast = e.target.chec
 $("opt-wide").addEventListener("change", (e) => { display.spacing = e.target.checked ? "wide" : "normal"; saveDisplay(); });
 $("opt-plain").addEventListener("change", (e) => { display.plain_language = e.target.checked; saveDisplay(); });
 applyDisplay();
+$("display-btn").addEventListener("click", () => {
+  const d = $("display-settings");
+  d.open = !d.open;
+  if (d.open) { d.scrollIntoView({ block: "start" }); d.querySelector("summary").focus(); }
+});
+$("display-settings").addEventListener("toggle", () =>
+  $("display-btn").setAttribute("aria-expanded", $("display-settings").open ? "true" : "false"));
 
 // ---------- Auth ----------
 async function showFor(session) {
