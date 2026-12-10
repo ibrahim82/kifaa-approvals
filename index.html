@@ -67,10 +67,28 @@
   .advanced summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; color: var(--accent); }
   .advanced summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .hidden { display: none !important; }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+             overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .skip { position: absolute; inset-inline-start: 8px; top: -100px; z-index: 10; padding: 12px 16px;
+          background: var(--accent); color: var(--accent-ink); border-radius: 8px; font-weight: 600; }
+  .skip:focus { top: 8px; outline: 3px solid var(--ink); outline-offset: 2px; }
+  h2:focus, h2:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+  .chat-log:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 8px 0 4px; }
+  .choices button { min-height: 56px; font-weight: 600; text-align: center; }
+  .choices button .key { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+  .choices button.primary .key { color: inherit; opacity: .85; }
+  .phrases { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+  .phrases button { min-height: 48px; border-radius: 99px; padding: 8px 16px; }
+  .chat-approvals .card { border: 2px solid var(--warn); }
+  .chat-approvals h3.group { font-size: 16px; margin: 12px 0 8px; }
+  .hint { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+  kbd { font: 13px ui-monospace, Menlo, monospace; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
+<a id="skip" class="skip hidden" href="#chat-h" data-t="skipChat"></a>
 <header>
   <h1 data-t="title"></h1>
   <div class="row" style="margin:0">
@@ -105,18 +123,25 @@
     <p class="banner" data-t="simBanner"></p>
 
     <section aria-labelledby="chat-h">
-      <h2 id="chat-h" data-t="chatTitle"></h2>
+      <h2 id="chat-h" data-t="chatTitle" tabindex="-1"></h2>
       <div class="card">
-        <p id="chat-status" class="meta" style="margin-top:0"></p>
-        <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-labelledby="chat-h"></div>
+        <p id="chat-status" class="meta" style="margin-top:0" role="status"></p>
+        <!-- Phrases send a whole request in one action; with no open conversation they start one first. -->
+        <div id="phrases" class="phrases hidden" role="group" data-t-label="phrasesLabel"></div>
+        <!-- The log is not a live region: it is redrawn while KIFAA works. New replies are announced once, below. -->
+        <div id="chat-log" class="chat-log" role="region" tabindex="0" data-t-label="chatLogLabel"></div>
+        <p id="chat-announce" class="sr-only" aria-live="polite" aria-atomic="true"></p>
         <p id="chat-busy" class="meta hidden" data-t="chatThinking"></p>
+        <div id="choices" class="choices hidden" role="group" data-t-label="choicesLabel"></div>
+        <div id="chat-approvals" class="chat-approvals hidden"></div>
         <form id="chat-form" class="hidden">
           <label for="chat-input" class="sr-only" data-t="chatLabel"></label>
-          <textarea id="chat-input" rows="3" maxlength="4000" dir="auto"></textarea>
+          <textarea id="chat-input" rows="3" maxlength="4000" dir="auto" aria-describedby="chat-keys"></textarea>
           <div class="row">
             <button id="chat-send" type="submit" class="primary" data-t="chatSend"></button>
             <button id="chat-end" type="button" data-t="chatEnd"></button>
           </div>
+          <p id="chat-keys" class="hint" data-t="chatKeys"></p>
         </form>
         <div class="row" id="chat-start-row"><button id="chat-start" type="button" class="primary hidden" data-t="chatStart"></button></div>
         <p id="chat-cost" class="meta"></p>
@@ -124,17 +149,17 @@
     </section>
 
     <section aria-labelledby="pending-h">
-      <h2 id="pending-h" data-t="pendingTitle"></h2>
+      <h2 id="pending-h" data-t="pendingTitle" tabindex="-1"></h2>
       <div id="pending"></div>
     </section>
 
     <section aria-labelledby="approved-h">
-      <h2 id="approved-h" data-t="approvedTitle"></h2>
+      <h2 id="approved-h" data-t="approvedTitle" tabindex="-1"></h2>
       <div id="approved"></div>
     </section>
 
     <section aria-labelledby="memories-h">
-      <h2 id="memories-h" data-t="memoriesTitle"></h2>
+      <h2 id="memories-h" data-t="memoriesTitle" tabindex="-1"></h2>
       <div id="memories"></div>
     </section>
 
@@ -162,7 +187,7 @@
     </section>
 
     <section aria-labelledby="sessions-h">
-      <h2 id="sessions-h" data-t="sessionsTitle"></h2>
+      <h2 id="sessions-h" data-t="sessionsTitle" tabindex="-1"></h2>
       <p class="meta" data-t="sessionsHelp"></p>
       <div id="sessions"></div>
       <div class="row">
@@ -251,6 +276,16 @@ const T = {
     chatCannotSend: "KIFAA can't take a new message right now. If the cost limit was reached, start a new conversation.",
     chatAnthropicAuth: "KIFAA couldn't reach Claude: the Anthropic API key was refused.",
     chatError: "Something went wrong talking to KIFAA. Try again.", chatSignedOut: "You're signed out.",
+    skipChat: "Skip to chat", chatLogLabel: "Conversation with KIFAA", choicesLabel: "Answer choices",
+    phrasesLabel: "Quick requests", somethingElse: "Something else…", choiceKey: "Alt+",
+    chatKeys: "Enter sends, Shift+Enter adds a line. Alt+M jumps here, Alt+1 to Alt+4 pick an answer, Esc cancels an approval.",
+    chatReplied: "KIFAA replied:", choicesReady: "answer choices below. Press Alt+1 for the first.",
+    chatSending: "Sent. KIFAA is working on it.",
+    chatApprovalsTitle: "Waiting for your approval", pendingInChat: "These requests are shown in the chat above.",
+    goToChat: "Go to them",
+    ph: [["Today's plan", "What's my plan for today?"], ["What's next?", "What should I do next?"],
+         ["Add a task", "I want to add a task."], ["Say it simpler", "Please repeat your last reply in shorter, simpler words."],
+         ["What can you do?", "What can you help me with?"]],
   },
   ar: {
     title: "موافقات كفاءة", langBtn: "English", refresh: "تحديث", signOut: "تسجيل الخروج",
@@ -307,6 +342,16 @@ const T = {
     chatCannotSend: "لا يستطيع كفاءة استقبال رسالة جديدة الآن. إذا بلغت المحادثة حد التكلفة، ابدأ محادثة جديدة.",
     chatAnthropicAuth: "تعذّر على كفاءة الوصول إلى Claude: رُفض مفتاح Anthropic.",
     chatError: "حدث خطأ أثناء التواصل مع كفاءة. حاول مرة أخرى.", chatSignedOut: "أنت غير مسجّل الدخول.",
+    skipChat: "انتقل إلى المحادثة", chatLogLabel: "المحادثة مع كفاءة", choicesLabel: "خيارات الرد",
+    phrasesLabel: "طلبات سريعة", somethingElse: "شيء آخر…", choiceKey: "Alt+",
+    chatKeys: "Enter للإرسال، و Shift+Enter لسطر جديد. Alt+M للانتقال إلى هنا، و Alt+1 حتى Alt+4 لاختيار رد، و Esc لإلغاء الموافقة.",
+    chatReplied: "ردّ كفاءة:", choicesReady: "خيارات للرد بالأسفل. اضغط Alt+1 للخيار الأول.",
+    chatSending: "أُرسلت. كفاءة يعمل على طلبك.",
+    chatApprovalsTitle: "بانتظار موافقتك", pendingInChat: "هذه الطلبات معروضة في المحادثة أعلاه.",
+    goToChat: "انتقل إليها",
+    ph: [["خطة اليوم", "ما خطتي لليوم؟"], ["ماذا بعد؟", "ماذا أفعل الآن؟"],
+         ["أضف مهمة", "أريد إضافة مهمة."], ["بكلام أبسط", "أعد ردك الأخير بكلمات أقصر وأبسط."],
+         ["ماذا تستطيع؟", "بماذا يمكنك مساعدتي؟"]],
   },
 };
 let lang = localStorage.getItem("kifaa-lang") || ((navigator.language || "").startsWith("ar") ? "ar" : "en");
@@ -318,6 +363,8 @@ function applyLang() {
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   document.title = t("title");
   document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll("[data-t-label]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.tLabel)); });
+  renderPhrases();
   $("lang").textContent = t("langBtn");
   $("lang").lang = lang === "ar" ? "en" : "ar";
 }
@@ -345,6 +392,8 @@ function say(msg, isError = false) {
   s.textContent = msg;
   s.className = isError ? "error" : "";
 }
+// After an action re-renders a list, focus would fall back to the page body; put it on the section heading.
+function focusSection(id) { const h = $(id); if (h) h.focus({ preventScroll: false }); }
 function errMsg(e) { return (e && (e.message || e.error_description)) || String(e); }
 function paramValue(v) { return typeof v === "string" ? v : JSON.stringify(v, null, 2); }
 function paramsList(obj) {
@@ -358,11 +407,13 @@ async function busy(btns, fn) {
 }
 
 // ---------- Rendering ----------
-function consentCard(r, mode) {
+let cardSeq = 0;
+function consentCard(r, mode, after = "pending-h") {
   const expired = new Date(r.expires_at) <= new Date();
   const rec = r.trust_assessment && r.trust_assessment.recommendation;
-  const card = el("article", { class: "card", "aria-label": r.summary },
-    el("h3", { text: (t("act")[r.action_type] || r.action_type) + ": " + r.summary }),
+  const hid = "req-" + mode + "-" + (++cardSeq);
+  const card = el("article", { class: "card", "aria-labelledby": hid },
+    el("h3", { id: hid, text: (t("act")[r.action_type] || r.action_type) + ": " + r.summary }),
     el("p", { class: "meta" },
       el("span", { class: "tag " + (r.risk || "low"), text: t("risk") + ": " + (t("lvl")[r.risk] || r.risk || "—") }),
       rec ? " · " + t("trust") + ": " + (t("rec")[rec] || rec) : "",
@@ -379,9 +430,9 @@ function consentCard(r, mode) {
   if (expired) return card;
 
   const row = el("div", { class: "row" });
-  if (mode === "pending") {
-    const approve = el("button", { class: "primary", type: "button", text: t("approve") });
-    const deny = el("button", { class: "danger", type: "button", text: t("deny") });
+  if (mode === "pending" || mode === "chat") {
+    const approve = el("button", { class: "primary", type: "button", text: t("approve"), "aria-describedby": hid });
+    const deny = el("button", { class: "danger", type: "button", text: t("deny"), "aria-describedby": hid });
     approve.addEventListener("click", () => {
       // Second step: the user confirms the exact request shown above.
       row.classList.add("hidden");
@@ -390,6 +441,7 @@ function consentCard(r, mode) {
       const box = el("div", { class: "confirm-box", role: "group", "aria-label": t("confirmQ") },
         el("p", { text: t("confirmQ"), style: "margin:0" }), el("div", { class: "row" }, yes, no));
       no.addEventListener("click", () => { box.remove(); row.classList.remove("hidden"); approve.focus(); });
+      box.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.preventDefault(); no.click(); } });
       yes.addEventListener("click", () => busy([yes, no], async () => {
         // The hash of the parameters shown on this card. If the request changed since it was loaded,
         // the database refuses the approval.
@@ -397,6 +449,7 @@ function consentCard(r, mode) {
         if (error) return say(errMsg(error), true);
         say(data && data.status === "expired" ? t("nowExpired") : t("approvedOk"));
         await loadAll();
+        focusSection(after);
       }));
       card.append(box);
       yes.focus();
@@ -406,15 +459,17 @@ function consentCard(r, mode) {
       if (error) return say(errMsg(error), true);
       say(t("deniedOk"));
       await loadAll();
+      focusSection(after);
     }));
     row.append(approve, deny);
   } else if (mode === "approved") {
-    const revoke = el("button", { class: "danger", type: "button", text: t("revoke") });
+    const revoke = el("button", { class: "danger", type: "button", text: t("revoke"), "aria-describedby": hid });
     revoke.addEventListener("click", () => busy([revoke], async () => {
       const { error } = await db.rpc("revoke_consent", { p_request_id: r.id });
       if (error) return say(errMsg(error), true);
       say(t("revokedOk"));
       await loadAll();
+      focusSection("approved-h");
     }));
     row.append(revoke);
   }
@@ -423,18 +478,20 @@ function consentCard(r, mode) {
 }
 
 function memoryCard(m) {
-  const yes = el("button", { class: "primary", type: "button", text: t("confirmMem") });
-  const no = el("button", { class: "danger", type: "button", text: t("rejectMem") });
+  const mid = "mem-" + (++cardSeq);
+  const yes = el("button", { class: "primary", type: "button", text: t("confirmMem"), "aria-describedby": mid });
+  const no = el("button", { class: "danger", type: "button", text: t("rejectMem"), "aria-describedby": mid });
   const review = (confirm) => busy([yes, no], async () => {
     const { error } = await db.rpc("review_memory", { p_memory_id: m.id, p_confirm: confirm });
     if (error) return say(errMsg(error), true);
     say(confirm ? t("memConfirmed") : t("memRejected"));
     await loadAll();
+    focusSection("memories-h");
   });
   yes.addEventListener("click", () => review(true));
   no.addEventListener("click", () => review(false));
   return el("article", { class: "card" },
-    el("p", { text: m.content, style: "margin:0 0 4px" }),
+    el("p", { id: mid, text: m.content, style: "margin:0 0 4px" }),
     el("p", { class: "meta", text: (t("cat")[m.category] || m.category) + " · " + fmtTime(m.created_at) }),
     el("div", { class: "row" }, yes, no));
 }
@@ -446,6 +503,7 @@ function sessionCard(s) {
     if (error) return say(errMsg(error), true);
     say(t("sessionEnded"));
     await loadAll();
+    focusSection("sessions-h");
   }));
   return el("article", { class: "card" },
     el("p", { class: "meta", style: "margin:0",
@@ -472,6 +530,22 @@ function renderTravel(s) {
   $("tg-unlink").classList.toggle("hidden", !linked);
 }
 
+function renderPending(rows) {
+  const inChat = !!chat.id && rows.length > 0;
+  const box = $("chat-approvals");
+  box.classList.toggle("hidden", !inChat);
+  if (inChat) {
+    box.replaceChildren(el("h3", { class: "group", text: t("chatApprovalsTitle") }),
+      ...rows.map((r) => consentCard(r, "chat", "chat-h")));
+    const go = el("button", { type: "button", text: t("goToChat") });
+    go.addEventListener("click", () => { box.scrollIntoView(); const b = box.querySelector("button"); if (b) b.focus(); });
+    $("pending").replaceChildren(el("p", { class: "empty", text: t("pendingInChat") }), el("div", { class: "row" }, go));
+  } else {
+    box.replaceChildren();
+    fill("pending", rows, (r) => consentCard(r, "pending"), "noPending");
+  }
+}
+
 // ---------- Data ----------
 const CONSENT_COLS = "id, action_type, parameters, params_hash, summary, risk, status, trust_assessment, expires_at, created_at, decided_at";
 
@@ -487,7 +561,7 @@ async function loadAll() {
   ]);
   const failed = [pending, approved, history, memories, sessions, travel].find((r) => r.error);
   if (failed) return say(errMsg(failed.error), true);
-  fill("pending", pending.data, (r) => consentCard(r, "pending"), "noPending");
+  renderPending(pending.data);
   fill("approved", approved.data, (r) => consentCard(r, "approved"), "noApproved");
   fill("history", history.data, (r) => consentCard(r, "history"), "noHistory");
   fill("memories", memories.data, memoryCard, "noMemories");
@@ -516,22 +590,62 @@ async function chatCall(body) {
 function chatView(mode, statusKey) {
   // mode: "off" (no chat possible), "idle" (can start), "open" (conversation running)
   $("chat-start").classList.toggle("hidden", mode !== "idle");
+  $("phrases").classList.toggle("hidden", mode === "off");
+  chat.mode = mode;
   $("chat-form").classList.toggle("hidden", mode !== "open");
   if (mode !== "open") $("chat-busy").classList.add("hidden");
   if (statusKey !== undefined) $("chat-status").textContent = statusKey ? t(statusKey) : "";
+}
+// KIFAA ends a reply that needs a decision with a line such as "OPTIONS: 1) Save it 2) Change time 3) Cancel".
+// The line is taken out of the text and shown as buttons; a click sends the label as the user's reply.
+const OPT_RE = /^[ \t]*(?:OPTIONS|الخيارات)\s*[:：]\s*(.+)$/im;
+function splitOptions(text) {
+  const m = OPT_RE.exec(text || "");
+  if (!m) return { body: text, options: [] };
+  const options = m[1].split(/\s*[0-9٠-٩]+\s*[)\.\-]\s*/).map((s) => s.trim().replace(/[,،;]+$/, "").trim())
+    .filter((s) => s && s.length <= 60).slice(0, 4);
+  return { body: (text.slice(0, m.index) + text.slice(m.index + m[0].length)).trim(), options };
+}
+function renderChoices(options) {
+  const box = $("choices");
+  if (!options.length) { box.replaceChildren(); box.classList.add("hidden"); return; }
+  const btns = options.map((label, i) => {
+    const b = el("button", { type: "button", class: i === 0 ? "primary" : "", dir: "auto" },
+      label, el("span", { class: "key", "aria-hidden": "true", text: t("choiceKey") + (i + 1) }));
+    b.addEventListener("click", () => sendChat(label));
+    return b;
+  });
+  const other = el("button", { type: "button", text: t("somethingElse") });
+  other.addEventListener("click", () => $("chat-input").focus());
+  box.replaceChildren(...btns, other);
+  box.classList.remove("hidden");
 }
 function renderChat(s) {
   chat.last = s;
   const log = $("chat-log");
   const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-  log.replaceChildren(...(s.messages || []).map((m) =>
-    m.role === "tool" ? el("div", { class: "msg tool", text: t("chatUsed") + ": " + m.text })
-                      : el("div", { class: "msg " + (m.role === "user" ? "user" : "kifaa"), dir: "auto", text: m.text })));
+  const msgs = s.messages || [];
+  let lastKifaa = -1;
+  msgs.forEach((m, i) => { if (m.role === "kifaa") lastKifaa = i; });
+  let options = [];
+  log.replaceChildren(...msgs.map((m, i) => {
+    if (m.role === "tool") return el("div", { class: "msg tool", text: t("chatUsed") + ": " + m.text });
+    if (m.role !== "kifaa") return el("div", { class: "msg user", dir: "auto", text: m.text });
+    const parts = splitOptions(m.text);
+    if (i === lastKifaa && i === msgs.length - 1 - msgs.slice(i + 1).filter((x) => x.role === "tool").length) options = parts.options;
+    return el("div", { class: "msg kifaa", dir: "auto", text: parts.body });
+  }));
   if (atBottom || s.busy) log.scrollTop = log.scrollHeight;
+  renderChoices(s.busy || s.status === "ended" ? [] : options);
   $("chat-busy").classList.toggle("hidden", !s.busy);
   $("chat-cost").textContent = s.cost_usd == null ? "" :
     t("chatCost") + " $" + s.cost_usd.toFixed(2) + " " + t("chatOf") + " $" + (s.budget_usd || 3).toFixed(2);
   if (s.stop === "budget_reached") $("chat-status").textContent = t("chatBudget");
+}
+function announce(text) {
+  const a = $("chat-announce");
+  a.textContent = "";
+  setTimeout(() => { a.textContent = text; }, 50);
 }
 function schedulePoll(ms) { clearTimeout(chat.timer); chat.timer = setTimeout(pollChat, ms); }
 async function pollChat() {
@@ -547,13 +661,26 @@ async function pollChat() {
   renderChat(s);
   if (s.status !== "active") { chat.id = null; return chatView("idle", "chatClosed"); }
   const replies = (s.messages || []).filter((m) => m.role === "kifaa").length;
-  if (replies > chat.replies) { chat.replies = replies; loadAll(); } // KIFAA may have filed a request or saved something
+  if (replies > chat.replies) {
+    // KIFAA may have filed a request or saved something
+    const first = chat.replies === 0 && chat.loadedExisting;
+    chat.replies = replies;
+    chat.loadedExisting = false;
+    loadAll();
+    if (!first) {
+      const last = [...(s.messages || [])].reverse().find((m) => m.role === "kifaa");
+      const parts = splitOptions(last ? last.text : "");
+      announce(t("chatReplied") + " " + parts.body + (parts.options.length && !s.busy ? " " + parts.options.length + " " + t("choicesReady") : ""));
+    }
+  }
   if (s.busy && ++chat.polls < 200) schedulePoll(2500);
 }
 function resetChat(statusKey = "chatIntro") {
   clearTimeout(chat.timer);
-  Object.assign(chat, { id: null, timer: null, last: null, replies: 0, polls: 0 });
+  Object.assign(chat, { id: null, timer: null, last: null, replies: 0, polls: 0, loadedExisting: false });
   $("chat-log").replaceChildren();
+  renderChoices([]);
+  $("chat-approvals").replaceChildren(); $("chat-approvals").classList.add("hidden");
   $("chat-cost").textContent = "";
   $("chat-input").value = "";
   chatView("idle", statusKey);
@@ -571,34 +698,66 @@ async function loadChat() {
   chat.id = st.open_conversation.conversation_id;
   chatView("open", "");
   chat.polls = 0;
+  chat.loadedExisting = true; // don't read out an old reply on page load
   await pollChat();
+  loadAll();
 }
 
+async function startChat() {
+  const r = await chatCall({ action: "start" });
+  resetChat("");
+  chat.id = r.conversation_id;
+  chatView("open", "");
+  await pollChat();
+}
 $("chat-start").addEventListener("click", () => busy([$("chat-start")], async () => {
-  try {
-    const r = await chatCall({ action: "start" });
-    resetChat("");
-    chat.id = r.conversation_id;
-    chatView("open", "");
-    await pollChat();
-    $("chat-input").focus();
-  } catch (e) { $("chat-status").textContent = e.message; }
+  try { await startChat(); $("chat-input").focus(); }
+  catch (e) { $("chat-status").textContent = e.message; }
 }));
+let sending = false;
+async function sendChat(text, fromInput = false) {
+  text = (text || "").trim();
+  if (!text || sending) return;
+  sending = true;
+  const ctrls = [$("chat-send"), ...$("choices").querySelectorAll("button"), ...$("phrases").querySelectorAll("button")];
+  ctrls.forEach((b) => (b.disabled = true));
+  try {
+    if (!chat.id) await startChat(); // a quick phrase can start the conversation too
+    await chatCall({ action: "send", conversation_id: chat.id, text });
+    if (fromInput) $("chat-input").value = "";
+    const s = chat.last || { messages: [] };
+    renderChat({ ...s, messages: [...(s.messages || []), { role: "user", text }], busy: true, stop: null });
+    $("chat-status").textContent = "";
+    announce(t("chatSending"));
+    chat.polls = 0;
+    schedulePoll(2000);
+    if (!fromInput) $("chat-input").focus();
+  } catch (e) { $("chat-status").textContent = e.message; }
+  finally { sending = false; ctrls.forEach((b) => (b.disabled = false)); }
+}
 $("chat-form").addEventListener("submit", (ev) => {
   ev.preventDefault();
-  const text = $("chat-input").value.trim();
-  if (!text || !chat.id) return;
-  busy([$("chat-send")], async () => {
-    try {
-      await chatCall({ action: "send", conversation_id: chat.id, text });
-      $("chat-input").value = "";
-      const s = chat.last || { messages: [] };
-      renderChat({ ...s, messages: [...(s.messages || []), { role: "user", text }], busy: true, stop: null });
-      $("chat-status").textContent = "";
-      chat.polls = 0;
-      schedulePoll(2000);
-    } catch (e) { $("chat-status").textContent = e.message; }
-  });
+  sendChat($("chat-input").value, true);
+});
+function renderPhrases() {
+  const box = $("phrases");
+  box.replaceChildren(...t("ph").map(([label, text]) => {
+    const b = el("button", { type: "button", text: label });
+    b.addEventListener("click", () => sendChat(text));
+    return b;
+  }));
+}
+// Keyboard: Alt+M message box, Alt+1..4 answer choices (by key position, so it works on any layout).
+document.addEventListener("keydown", (ev) => {
+  if (!ev.altKey || ev.ctrlKey || ev.metaKey) return;
+  if (ev.code === "KeyM" && !$("chat-form").classList.contains("hidden")) {
+    ev.preventDefault(); $("chat-input").focus(); return;
+  }
+  const n = /^Digit([1-4])$/.exec(ev.code);
+  if (n) {
+    const b = $("choices").querySelectorAll("button")[Number(n[1]) - 1];
+    if (b && !$("choices").classList.contains("hidden")) { ev.preventDefault(); b.focus(); b.click(); }
+  }
 });
 $("chat-input").addEventListener("keydown", (ev) => {
   if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); $("chat-form").requestSubmit(); }
@@ -616,6 +775,7 @@ async function showFor(session) {
   $("app").classList.toggle("hidden", !signedIn);
   $("signout").classList.toggle("hidden", !signedIn);
   $("refresh").classList.toggle("hidden", !signedIn);
+  $("skip").classList.toggle("hidden", !signedIn);
   if (signedIn) {
     say(t("loading"));
     await loadAll();
