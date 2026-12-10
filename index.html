@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>KIFAA approvals</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1d1d1b; --muted: #5e5d59; --line: #dedcd5;
+    --accent: #1f5f8b; --accent-ink: #ffffff; --ok: #1e6b3a; --warn: #8a5a00; --bad: #a3261f;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171716; --card: #222220; --ink: #f1efe8; --muted: #b4b1a8; --line: #3b3a36;
+            --accent: #7fb6dd; --accent-ink: #10202b; --ok: #7fcf98; --warn: #e6b85c; --bad: #f08a80; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 17px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans Arabic", "Geeza Pro", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+           padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--card); }
+  header h1 { font-size: 20px; margin: 0; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px; }
+  .banner { border: 1px solid var(--warn); border-inline-start-width: 6px; background: var(--card);
+            padding: 12px 16px; border-radius: var(--radius); margin-bottom: 20px; }
+  section { margin-bottom: 28px; }
+  h2 { font-size: 18px; margin: 0 0 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+          padding: 16px; margin-bottom: 12px; }
+  .card h3 { font-size: 17px; margin: 0 0 6px; }
+  .meta { color: var(--muted); font-size: 15px; margin: 4px 0; }
+  dl.params { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 10px 0;
+              padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+  dl.params dt { font-weight: 600; }
+  dl.params dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .tag { display: inline-block; font-size: 14px; padding: 1px 8px; border-radius: 99px; border: 1px solid currentColor; }
+  .tag.high { color: var(--bad); } .tag.medium { color: var(--warn); } .tag.low { color: var(--ok); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  button { font: inherit; min-height: 48px; padding: 8px 18px; border-radius: 8px; cursor: pointer;
+           border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.danger { color: var(--bad); border-color: var(--bad); }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button[disabled] { opacity: .55; cursor: not-allowed; }
+  input { font: inherit; width: 100%; min-height: 48px; padding: 8px 12px; border-radius: 8px;
+          border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  label { display: block; margin: 12px 0 4px; font-weight: 600; }
+  .empty { color: var(--muted); }
+  .confirm-box { margin-top: 12px; padding: 12px; border: 2px solid var(--accent); border-radius: 8px; }
+  .token { font-family: ui-monospace, Menlo, monospace; font-size: 14px; overflow-wrap: anywhere;
+           padding: 10px; background: var(--bg); border-radius: 8px; }
+  #status { min-height: 1.5em; margin: 0 0 16px; font-weight: 600; }
+  #status.error { color: var(--bad); }
+  .hidden { display: none !important; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="title"></h1>
+  <div class="row" style="margin:0">
+    <button id="lang" type="button"></button>
+    <button id="refresh" type="button" class="hidden" data-t="refresh"></button>
+    <button id="signout" type="button" class="hidden" data-t="signOut"></button>
+  </div>
+</header>
+
+<main>
+  <p id="status" role="status" aria-live="polite"></p>
+
+  <!-- Sign-in -->
+  <section id="signin" class="hidden" aria-labelledby="signin-h">
+    <div class="card">
+      <h2 id="signin-h" data-t="signInTitle"></h2>
+      <form id="pw-form">
+        <label for="email" data-t="email"></label>
+        <input id="email" type="email" autocomplete="username" required>
+        <label for="password" data-t="password"></label>
+        <input id="password" type="password" autocomplete="current-password">
+        <div class="row">
+          <button class="primary" type="submit" data-t="signIn"></button>
+          <button id="magic" type="button" data-t="emailLink"></button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Signed in -->
+  <div id="app" class="hidden">
+    <p class="banner" data-t="simBanner"></p>
+
+    <section aria-labelledby="pending-h">
+      <h2 id="pending-h" data-t="pendingTitle"></h2>
+      <div id="pending"></div>
+    </section>
+
+    <section aria-labelledby="approved-h">
+      <h2 id="approved-h" data-t="approvedTitle"></h2>
+      <div id="approved"></div>
+    </section>
+
+    <section aria-labelledby="memories-h">
+      <h2 id="memories-h" data-t="memoriesTitle"></h2>
+      <div id="memories"></div>
+    </section>
+
+    <section aria-labelledby="sessions-h">
+      <h2 id="sessions-h" data-t="sessionsTitle"></h2>
+      <div id="sessions"></div>
+      <div class="row">
+        <button id="start-session" type="button" data-t="startSession"></button>
+        <button id="end-all" type="button" class="danger" data-t="endAll"></button>
+      </div>
+      <div id="new-token" class="card hidden" style="margin-top:12px"></div>
+    </section>
+
+    <section aria-labelledby="history-h">
+      <h2 id="history-h" data-t="historyTitle"></h2>
+      <div id="history"></div>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+"use strict";
+// KIFAA multi-user project. The publishable key is meant for browsers; row-level security and the
+// app functions (approve_consent, deny_consent, revoke_consent, review_memory, start/end_agent_session)
+// limit each signed-in user to their own data.
+const SUPABASE_URL = "https://xbcaspaikjeovemvnhgm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_kPzAsN1w_JVrZ2W2m7-jng_ABBGNFGS";
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ---------- Text (English / Arabic) ----------
+const T = {
+  en: {
+    title: "KIFAA approvals", langBtn: "العربية", refresh: "Refresh", signOut: "Sign out",
+    signInTitle: "Sign in", email: "Email", password: "Password", signIn: "Sign in",
+    emailLink: "Email me a sign-in link", linkSent: "Check your email for a sign-in link.",
+    needEmail: "Enter your email first.",
+    simBanner: "KIFAA runs in simulation mode. Approving a request records your decision only: nothing is sent, booked or paid.",
+    pendingTitle: "Waiting for your approval", approvedTitle: "Approved, not used yet",
+    memoriesTitle: "Memories to review", sessionsTitle: "Active agent sessions", historyTitle: "Recent decisions",
+    noPending: "Nothing is waiting for approval.", noApproved: "No unused approvals.",
+    noMemories: "No memories to review.", noSessions: "No active agent sessions.", noHistory: "No decisions yet.",
+    approve: "Approve", deny: "Deny", revoke: "Withdraw approval", cancel: "Cancel",
+    confirmApprove: "Yes, approve exactly this", confirmQ: "Approve this exact action? It will only be simulated.",
+    confirmMem: "Confirm", rejectMem: "Reject",
+    risk: "Risk", trust: "Trust check", expires: "Expires", created: "Requested", expired: "Expired",
+    channel: "Channel", started: "Started", until: "Valid until", endSession: "End session",
+    startSession: "Start a new agent session", endAll: "End all sessions",
+    tokenTitle: "Agent token (shown once)",
+    tokenHelp: "Give this token only to the KIFAA agent for one conversation. Anyone holding it can act as you in KIFAA until the session ends or expires.",
+    copy: "Copy token", copied: "Token copied.", hideToken: "Hide token",
+    approvedOk: "Approved. Nothing has been sent: KIFAA can now run it once, as a simulation.",
+    deniedOk: "Denied.", revokedOk: "Approval withdrawn.", memConfirmed: "Memory confirmed.", memRejected: "Memory rejected.",
+    sessionEnded: "Session ended.", sessionsEnded: "All sessions ended.", nowExpired: "This request had expired, so it was not approved.",
+    loading: "Loading…", signedInAs: "Signed in as", status: "Status",
+    st_pending: "Pending", st_approved: "Approved", st_denied: "Denied", st_expired: "Expired",
+    st_revoked: "Withdrawn", st_consumed: "Run as simulation",
+    act: { send_message: "Send a message", send_email: "Send an email", create_calendar_event: "Create a calendar event",
+           update_calendar_event: "Change a calendar event", delete_calendar_event: "Delete a calendar event",
+           book_service: "Make a booking", purchase: "Make a purchase", payment: "Make a payment",
+           share_data: "Share data", delete_data: "Delete data", change_account: "Change an account", set_alarm: "Set an alarm" },
+    cat: { preference: "Preference", context: "Context", decision: "Decision", pattern: "Pattern", project: "Project" },
+    rec: { ALLOW: "allow", ASK_USER: "ask you", BLOCK: "block" },
+    lvl: { low: "low", medium: "medium", high: "high" },
+  },
+  ar: {
+    title: "موافقات كفاءة", langBtn: "English", refresh: "تحديث", signOut: "تسجيل الخروج",
+    signInTitle: "تسجيل الدخول", email: "البريد الإلكتروني", password: "كلمة المرور", signIn: "دخول",
+    emailLink: "أرسل لي رابط الدخول", linkSent: "افتح بريدك الإلكتروني واضغط رابط الدخول.",
+    needEmail: "اكتب بريدك الإلكتروني أولًا.",
+    simBanner: "كفاءة تعمل الآن في وضع المحاكاة. الموافقة تسجّل قرارك فقط: لن يُرسل أو يُحجز أو يُدفع أي شيء.",
+    pendingTitle: "بانتظار موافقتك", approvedTitle: "موافق عليها ولم تُستخدم بعد",
+    memoriesTitle: "ذكريات للمراجعة", sessionsTitle: "جلسات الوكيل النشطة", historyTitle: "آخر القرارات",
+    noPending: "لا يوجد شيء بانتظار موافقتك.", noApproved: "لا توجد موافقات غير مستخدمة.",
+    noMemories: "لا توجد ذكريات للمراجعة.", noSessions: "لا توجد جلسات نشطة.", noHistory: "لا توجد قرارات بعد.",
+    approve: "موافقة", deny: "رفض", revoke: "سحب الموافقة", cancel: "إلغاء",
+    confirmApprove: "نعم، أوافق على هذا بالضبط", confirmQ: "هل توافق على هذا الإجراء كما هو؟ سيُنفَّذ كمحاكاة فقط.",
+    confirmMem: "تأكيد", rejectMem: "رفض",
+    risk: "المخاطرة", trust: "فحص الثقة", expires: "ينتهي", created: "طُلب في", expired: "منتهي",
+    channel: "القناة", started: "بدأت", until: "صالحة حتى", endSession: "إنهاء الجلسة",
+    startSession: "بدء جلسة وكيل جديدة", endAll: "إنهاء كل الجلسات",
+    tokenTitle: "رمز الوكيل (يظهر مرة واحدة)",
+    tokenHelp: "أعطِ هذا الرمز لوكيل كفاءة فقط ولمحادثة واحدة. من يملكه يستطيع التصرف باسمك في كفاءة حتى تنتهي الجلسة.",
+    copy: "نسخ الرمز", copied: "تم نسخ الرمز.", hideToken: "إخفاء الرمز",
+    approvedOk: "تمت الموافقة. لم يُرسل شيء: يمكن لكفاءة الآن تنفيذه مرة واحدة كمحاكاة.",
+    deniedOk: "تم الرفض.", revokedOk: "تم سحب الموافقة.", memConfirmed: "تم تأكيد الذكرى.", memRejected: "تم رفض الذكرى.",
+    sessionEnded: "انتهت الجلسة.", sessionsEnded: "انتهت كل الجلسات.", nowExpired: "انتهت صلاحية هذا الطلب، فلم تتم الموافقة عليه.",
+    loading: "جارٍ التحميل…", signedInAs: "مسجّل باسم", status: "الحالة",
+    st_pending: "بانتظار الموافقة", st_approved: "موافق عليه", st_denied: "مرفوض", st_expired: "منتهي",
+    st_revoked: "مسحوب", st_consumed: "نُفّذ كمحاكاة",
+    act: { send_message: "إرسال رسالة", send_email: "إرسال بريد إلكتروني", create_calendar_event: "إنشاء موعد في التقويم",
+           update_calendar_event: "تعديل موعد في التقويم", delete_calendar_event: "حذف موعد من التقويم",
+           book_service: "حجز", purchase: "شراء", payment: "دفع", share_data: "مشاركة بيانات",
+           delete_data: "حذف بيانات", change_account: "تغيير حساب", set_alarm: "ضبط منبّه" },
+    cat: { preference: "تفضيل", context: "سياق", decision: "قرار", pattern: "نمط", project: "مشروع" },
+    rec: { ALLOW: "سماح", ASK_USER: "اسألك", BLOCK: "منع" },
+    lvl: { low: "منخفضة", medium: "متوسطة", high: "عالية" },
+  },
+};
+let lang = localStorage.getItem("kifaa-lang") || ((navigator.language || "").startsWith("ar") ? "ar" : "en");
+const t = (k) => T[lang][k] ?? T.en[k] ?? k;
+const $ = (id) => document.getElementById(id);
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.title = t("title");
+  document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
+  $("lang").textContent = t("langBtn");
+  $("lang").lang = lang === "ar" ? "en" : "ar";
+}
+
+// ---------- Helpers (all user and agent text is set with textContent, never as HTML) ----------
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  for (const kid of kids) if (kid != null) n.append(kid);
+  return n;
+}
+function fmtTime(iso) {
+  if (!iso) return "";
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar" : "en-GB", {
+    weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short",
+  }).format(new Date(iso));
+}
+function say(msg, isError = false) {
+  const s = $("status");
+  s.textContent = msg;
+  s.className = isError ? "error" : "";
+}
+function errMsg(e) { return (e && (e.message || e.error_description)) || String(e); }
+function paramValue(v) { return typeof v === "string" ? v : JSON.stringify(v, null, 2); }
+function paramsList(obj) {
+  const dl = el("dl", { class: "params" });
+  for (const [k, v] of Object.entries(obj || {})) dl.append(el("dt", { text: k }), el("dd", { text: paramValue(v) }));
+  return dl;
+}
+async function busy(btns, fn) {
+  btns.forEach((b) => (b.disabled = true));
+  try { await fn(); } finally { btns.forEach((b) => (b.disabled = false)); }
+}
+
+// ---------- Rendering ----------
+function consentCard(r, mode) {
+  const expired = new Date(r.expires_at) <= new Date();
+  const rec = r.trust_assessment && r.trust_assessment.recommendation;
+  const card = el("article", { class: "card", "aria-label": r.summary },
+    el("h3", { text: (t("act")[r.action_type] || r.action_type) + ": " + r.summary }),
+    el("p", { class: "meta" },
+      el("span", { class: "tag " + (r.risk || "low"), text: t("risk") + ": " + (t("lvl")[r.risk] || r.risk || "—") }),
+      rec ? " · " + t("trust") + ": " + (t("rec")[rec] || rec) : "",
+    ),
+    paramsList(r.parameters),
+    el("p", { class: "meta", text: t("created") + " " + fmtTime(r.created_at) + " · " +
+      (expired ? t("expired") : t("expires") + " " + fmtTime(r.expires_at)) }),
+  );
+  if (mode === "history") {
+    card.append(el("p", { class: "meta", text: t("status") + ": " + t("st_" + r.status) +
+      (r.decided_at ? " · " + fmtTime(r.decided_at) : "") }));
+    return card;
+  }
+  if (expired) return card;
+
+  const row = el("div", { class: "row" });
+  if (mode === "pending") {
+    const approve = el("button", { class: "primary", type: "button", text: t("approve") });
+    const deny = el("button", { class: "danger", type: "button", text: t("deny") });
+    approve.addEventListener("click", () => {
+      // Second step: the user confirms the exact request shown above.
+      row.classList.add("hidden");
+      const yes = el("button", { class: "primary", type: "button", text: t("confirmApprove") });
+      const no = el("button", { type: "button", text: t("cancel") });
+      const box = el("div", { class: "confirm-box", role: "group", "aria-label": t("confirmQ") },
+        el("p", { text: t("confirmQ"), style: "margin:0" }), el("div", { class: "row" }, yes, no));
+      no.addEventListener("click", () => { box.remove(); row.classList.remove("hidden"); approve.focus(); });
+      yes.addEventListener("click", () => busy([yes, no], async () => {
+        // The hash of the parameters shown on this card. If the request changed since it was loaded,
+        // the database refuses the approval.
+        const { data, error } = await db.rpc("approve_consent", { p_request_id: r.id, p_params_hash: r.params_hash });
+        if (error) return say(errMsg(error), true);
+        say(data && data.status === "expired" ? t("nowExpired") : t("approvedOk"));
+        await loadAll();
+      }));
+      card.append(box);
+      yes.focus();
+    });
+    deny.addEventListener("click", () => busy([approve, deny], async () => {
+      const { error } = await db.rpc("deny_consent", { p_request_id: r.id });
+      if (error) return say(errMsg(error), true);
+      say(t("deniedOk"));
+      await loadAll();
+    }));
+    row.append(approve, deny);
+  } else if (mode === "approved") {
+    const revoke = el("button", { class: "danger", type: "button", text: t("revoke") });
+    revoke.addEventListener("click", () => busy([revoke], async () => {
+      const { error } = await db.rpc("revoke_consent", { p_request_id: r.id });
+      if (error) return say(errMsg(error), true);
+      say(t("revokedOk"));
+      await loadAll();
+    }));
+    row.append(revoke);
+  }
+  card.append(row);
+  return card;
+}
+
+function memoryCard(m) {
+  const yes = el("button", { class: "primary", type: "button", text: t("confirmMem") });
+  const no = el("button", { class: "danger", type: "button", text: t("rejectMem") });
+  const review = (confirm) => busy([yes, no], async () => {
+    const { error } = await db.rpc("review_memory", { p_memory_id: m.id, p_confirm: confirm });
+    if (error) return say(errMsg(error), true);
+    say(confirm ? t("memConfirmed") : t("memRejected"));
+    await loadAll();
+  });
+  yes.addEventListener("click", () => review(true));
+  no.addEventListener("click", () => review(false));
+  return el("article", { class: "card" },
+    el("p", { text: m.content, style: "margin:0 0 4px" }),
+    el("p", { class: "meta", text: (t("cat")[m.category] || m.category) + " · " + fmtTime(m.created_at) }),
+    el("div", { class: "row" }, yes, no));
+}
+
+function sessionCard(s) {
+  const end = el("button", { class: "danger", type: "button", text: t("endSession") });
+  end.addEventListener("click", () => busy([end], async () => {
+    const { error } = await db.rpc("end_agent_session", { p_session_id: s.id });
+    if (error) return say(errMsg(error), true);
+    say(t("sessionEnded"));
+    await loadAll();
+  }));
+  return el("article", { class: "card" },
+    el("p", { class: "meta", style: "margin:0",
+      text: t("channel") + ": " + s.channel + " · " + t("started") + " " + fmtTime(s.started_at) +
+            (s.expires_at ? " · " + t("until") + " " + fmtTime(s.expires_at) : "") }),
+    el("div", { class: "row" }, end));
+}
+
+function fill(id, items, render, emptyKey) {
+  const box = $(id);
+  box.replaceChildren(...(items.length ? items.map(render) : [el("p", { class: "empty", text: t(emptyKey) })]));
+}
+
+// ---------- Data ----------
+const CONSENT_COLS = "id, action_type, parameters, params_hash, summary, risk, status, trust_assessment, expires_at, created_at, decided_at";
+
+async function loadAll() {
+  const now = new Date().toISOString();
+  const [pending, approved, history, memories, sessions] = await Promise.all([
+    db.from("consent_requests").select(CONSENT_COLS).eq("status", "pending").order("created_at", { ascending: false }),
+    db.from("consent_requests").select(CONSENT_COLS).eq("status", "approved").gt("expires_at", now).order("decided_at", { ascending: false }),
+    db.from("consent_requests").select(CONSENT_COLS).in("status", ["denied", "expired", "revoked", "consumed"]).order("decided_at", { ascending: false, nullsFirst: false }).limit(20),
+    db.from("memory_candidates").select("id, content, category, created_at").eq("status", "pending").order("created_at", { ascending: false }),
+    db.from("sessions").select("id, channel, started_at, expires_at").eq("status", "active").is("revoked_at", null).gt("expires_at", now).order("started_at", { ascending: false }),
+  ]);
+  const failed = [pending, approved, history, memories, sessions].find((r) => r.error);
+  if (failed) return say(errMsg(failed.error), true);
+  fill("pending", pending.data, (r) => consentCard(r, "pending"), "noPending");
+  fill("approved", approved.data, (r) => consentCard(r, "approved"), "noApproved");
+  fill("history", history.data, (r) => consentCard(r, "history"), "noHistory");
+  fill("memories", memories.data, memoryCard, "noMemories");
+  fill("sessions", sessions.data, sessionCard, "noSessions");
+}
+
+// ---------- Auth ----------
+async function showFor(session) {
+  const signedIn = !!session;
+  $("signin").classList.toggle("hidden", signedIn);
+  $("app").classList.toggle("hidden", !signedIn);
+  $("signout").classList.toggle("hidden", !signedIn);
+  $("refresh").classList.toggle("hidden", !signedIn);
+  if (signedIn) {
+    say(t("loading"));
+    await loadAll();
+    if ($("status").textContent === t("loading")) say(t("signedInAs") + " " + (session.user.email || ""));
+  } else {
+    $("new-token").classList.add("hidden");
+    $("new-token").replaceChildren();
+  }
+}
+
+$("pw-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const email = $("email").value.trim(), password = $("password").value;
+  if (!password) return $("magic").click();
+  const { error } = await db.auth.signInWithPassword({ email, password });
+  $("password").value = "";
+  if (error) say(errMsg(error), true);
+});
+$("magic").addEventListener("click", async () => {
+  const email = $("email").value.trim();
+  if (!email) return say(t("needEmail"), true);
+  const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.href.split("#")[0] } });
+  say(error ? errMsg(error) : t("linkSent"), !!error);
+});
+$("signout").addEventListener("click", async () => { await db.auth.signOut(); say(""); });
+$("refresh").addEventListener("click", () => busy([$("refresh")], loadAll));
+
+$("start-session").addEventListener("click", () => busy([$("start-session")], async () => {
+  const { data, error } = await db.rpc("start_agent_session", { p_anthropic_session_id: "manual-" + Date.now(), p_channel: "text" });
+  if (error) return say(errMsg(error), true);
+  const row = Array.isArray(data) ? data[0] : data;
+  const box = $("new-token");
+  const tok = el("p", { class: "token", text: row.agent_token });
+  const copy = el("button", { type: "button", text: t("copy") });
+  const hide = el("button", { type: "button", text: t("hideToken") });
+  copy.addEventListener("click", async () => { await navigator.clipboard.writeText(row.agent_token); say(t("copied")); });
+  hide.addEventListener("click", () => { box.replaceChildren(); box.classList.add("hidden"); });
+  box.replaceChildren(el("h3", { text: t("tokenTitle") }), el("p", { class: "meta", text: t("tokenHelp") }),
+    tok, el("p", { class: "meta", text: t("until") + " " + fmtTime(row.valid_until) }), el("div", { class: "row" }, copy, hide));
+  box.classList.remove("hidden");
+  copy.focus();
+  await loadAll();
+}));
+$("end-all").addEventListener("click", () => busy([$("end-all")], async () => {
+  const { error } = await db.rpc("end_agent_session", { p_session_id: null });
+  if (error) return say(errMsg(error), true);
+  say(t("sessionsEnded"));
+  $("new-token").replaceChildren(); $("new-token").classList.add("hidden");
+  await loadAll();
+}));
+
+$("lang").addEventListener("click", async () => {
+  lang = lang === "ar" ? "en" : "ar";
+  localStorage.setItem("kifaa-lang", lang);
+  applyLang();
+  const { data } = await db.auth.getSession();
+  if (data.session) await loadAll();
+});
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible") return;
+  const { data } = await db.auth.getSession();
+  if (data.session) await loadAll();
+});
+
+applyLang();
+db.auth.onAuthStateChange((_event, session) => { setTimeout(() => showFor(session), 0); });
+</script>
+</body>
+</html>
