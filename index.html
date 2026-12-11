@@ -141,6 +141,8 @@
   /* Conversation */
   .chat-log { max-height: 62vh; overflow-y: auto; display: flex; flex-direction: column; gap: .7rem; margin: .5rem 0; padding: .25rem .1rem; }
   .chat-log:empty { display: none; }
+  .chat-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+  .chat-head h2 { margin-bottom: .2rem; }
   .msg { padding: .7rem .9rem; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 92%; }
   .msg.user { align-self: flex-end; background: var(--accent-soft); border: 1px solid var(--line); border-end-end-radius: 4px; }
   .msg.kifaa { align-self: flex-start; background: var(--card); border: 1px solid var(--line);
@@ -361,7 +363,10 @@
     </div>
     <div class="home-grid">
       <section class="card chat-card" aria-labelledby="chat-h">
-        <h2 id="chat-h" data-t="chatTitle" tabindex="-1"></h2>
+        <div class="chat-head">
+          <h2 id="chat-h" data-t="chatTitle" tabindex="-1"></h2>
+          <button id="chat-new" type="button" class="hidden" data-t="chatNew" data-t-label="chatNewLabel"></button>
+        </div>
         <p id="chat-status" class="meta" role="status"></p>
         <!-- Phrases send a whole request in one action; with no open conversation they start one first. -->
         <div id="phrases" class="phrases hidden" role="group" data-t-label="phrasesLabel"></div>
@@ -575,6 +580,21 @@
           <div class="row">
             <button id="del-cmp-yes" type="button" class="danger" data-t="cmpDeleteYes"></button>
             <button id="del-cmp-no" type="button" data-t="cancel"></button>
+          </div>
+        </div>
+      </section>
+
+      <section id="chat-history-settings" class="panel signed-only" aria-labelledby="hist-h">
+        <h2 id="hist-h" data-t="histTitle" tabindex="-1"></h2>
+        <p class="meta" data-t="histHelp"></p>
+        <div class="row" id="del-hist-row">
+          <button id="del-hist" type="button" class="danger" data-t="histDelete"></button>
+        </div>
+        <div id="del-hist-confirm" class="confirm-box hidden" role="group" aria-labelledby="del-hist-q">
+          <p id="del-hist-q" style="margin:0" data-t="histDeleteQ"></p>
+          <div class="row">
+            <button id="del-hist-yes" type="button" class="danger" data-t="histDeleteYes"></button>
+            <button id="del-hist-no" type="button" data-t="cancel"></button>
           </div>
         </div>
       </section>
@@ -815,6 +835,14 @@ const T = {
     cmpDeleteYes: "Yes, delete it",
     cmpDeleted: (s, e) => `Deleted ${s} searches and ${e} choices.`,
     chatTitle: "Chat with KIFAA",
+    chatNew: "New chat", chatNewLabel: "New chat: end this conversation and start a fresh one", chatNewDone: "New conversation started.",
+    histTitle: "Chat history",
+    histHelp: "Your conversations with KIFAA are stored by Anthropic, the AI provider, so a chat can continue where it left off. You can delete all of them here, including the one that's open. Your tasks, goals, approvals and settings stay.",
+    histDelete: "Delete chat history",
+    histDeleteQ: "Permanently delete all your conversations with KIFAA, here and at Anthropic? The open conversation ends too. This can't be undone.",
+    histDeleteYes: "Yes, delete them",
+    histNone: "There was no chat history to delete.",
+    histDeleted: (n, p) => `Deleted ${n} ${n === 1 ? "conversation" : "conversations"}.` + (p ? ` ${p} will finish deleting at Anthropic within a few minutes.` : ""),
     chatIntro: "Start a conversation to plan your day, add tasks or have KIFAA prepare something. Each conversation is capped at $3 of Claude usage. Your messages are processed by Anthropic and kept in KIFAA's Anthropic workspace until deleted.",
     chatStart: "Start a conversation", chatSend: "Send", chatEnd: "End conversation", chatLabel: "Message to KIFAA",
     chatThinking: "KIFAA is working on it…", chatUsed: "KIFAA used", chatCost: "Cost so far:", chatOf: "of",
@@ -1051,6 +1079,14 @@ const T = {
     cmpDeleteYes: "نعم، احذفه",
     cmpDeleted: (s, e) => `تم حذف ${s} عمليات بحث و${e} اختيارات.`,
     chatTitle: "تحدّث مع كفاءة",
+    chatNew: "محادثة جديدة", chatNewLabel: "محادثة جديدة: إنهاء هذه المحادثة وبدء أخرى", chatNewDone: "بدأت محادثة جديدة.",
+    histTitle: "سجل المحادثات",
+    histHelp: "تحفظ Anthropic، مزوّد الذكاء الاصطناعي، محادثاتك مع كفاءة لتتمكن من متابعة المحادثة من حيث توقفت. يمكنك حذفها كلها من هنا، ومنها المحادثة المفتوحة. تبقى مهامك وأهدافك وموافقاتك وإعداداتك كما هي.",
+    histDelete: "حذف سجل المحادثات",
+    histDeleteQ: "هل تريد حذف كل محادثاتك مع كفاءة نهائيًا، هنا ولدى Anthropic؟ ستنتهي المحادثة المفتوحة أيضًا. لا يمكن التراجع عن ذلك.",
+    histDeleteYes: "نعم، احذفها",
+    histNone: "لا يوجد سجل محادثات لحذفه.",
+    histDeleted: (n, p) => `تم حذف ${n} ${n === 1 ? "محادثة" : "محادثات"}.` + (p ? ` سيكتمل حذف ${p} منها لدى Anthropic خلال دقائق.` : ""),
     chatIntro: "ابدأ محادثة لتخطيط يومك أو إضافة مهام أو طلب تجهيز شيء ما. لكل محادثة حد أقصى 3 دولارات من استخدام Claude. تُعالَج رسائلك لدى Anthropic وتُحفظ في مساحة كفاءة لديها حتى تُحذف.",
     chatStart: "ابدأ محادثة", chatSend: "إرسال", chatEnd: "إنهاء المحادثة", chatLabel: "رسالتك إلى كفاءة",
     chatThinking: "كفاءة يعمل على طلبك…", chatUsed: "استخدم كفاءة", chatCost: "التكلفة حتى الآن:", chatOf: "من",
@@ -1537,6 +1573,7 @@ function chatView(mode, statusKey) {
   $("phrases").classList.toggle("hidden", mode === "off");
   chat.mode = mode;
   $("chat-form").classList.toggle("hidden", mode !== "open");
+  $("chat-new").classList.toggle("hidden", mode !== "open");
   if (mode !== "open") $("chat-busy").classList.add("hidden");
   if (statusKey !== undefined) $("chat-status").textContent = statusKey ? t(statusKey) : "";
 }
@@ -1745,6 +1782,54 @@ $("chat-end").addEventListener("click", () => busy([$("chat-end"), $("chat-send"
   if (!chat.id) return;
   try { await chatCall({ action: "end", conversation_id: chat.id }); resetChat("chatEnded"); await loadAll(); }
   catch (e) { $("chat-status").textContent = e.message; }
+}));
+
+// New chat: end the open conversation and start a fresh one in one step.
+$("chat-new").addEventListener("click", async () => {
+  let started = false;
+  await busy([$("chat-new"), $("chat-end"), $("chat-send")], async () => {
+    try {
+      // One server call: it ends the open conversation only if a new one can start today.
+      const r = await chatCall({ action: "new" });
+      resetChat("");
+      chat.id = r.conversation_id;
+      chatView("open", "");
+      await pollChat();
+      started = true;
+      announce(t("chatNewDone"));
+      $("chat-status").textContent = t("chatNewDone");
+      loadAll();
+    } catch (e) { $("chat-status").textContent = e.message; }
+  });
+  // After the buttons are enabled again: the typing box, or (in gaze mode) stay on this button.
+  if (started) (gaze.mode !== "off" ? $("chat-new") : $("chat-input")).focus();
+  else ($("chat-start").classList.contains("hidden") ? $("chat-new") : $("chat-start")).focus();
+});
+
+// Delete chat history (Settings): every conversation, here and at Anthropic, after a confirmation.
+function closeDelHist(focus) {
+  $("del-hist-confirm").classList.add("hidden");
+  $("del-hist-row").classList.remove("hidden");
+  if (focus) $("del-hist").focus();
+}
+$("del-hist").addEventListener("click", () => {
+  $("del-hist-row").classList.add("hidden");
+  $("del-hist-confirm").classList.remove("hidden");
+  $("del-hist-no").focus();   // the safe choice gets focus first
+});
+$("del-hist-no").addEventListener("click", () => closeDelHist(true));
+$("del-hist-confirm").addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape") { ev.preventDefault(); closeDelHist(true); }
+});
+$("del-hist-yes").addEventListener("click", () => busy([$("del-hist-yes"), $("del-hist-no")], async () => {
+  let r;
+  try { r = await chatCall({ action: "delete_history" }); }
+  catch (e) { return say(e.message, true); }
+  closeDelHist(false);
+  resetChat("chatIntro");
+  say(r.conversations ? t("histDeleted")(r.conversations, r.pending || 0) : t("histNone"));
+  await loadAll();
+  $("hist-h").focus();
 }));
 
 // ---------- Voice: read-aloud (speechSynthesis) and push-to-talk (SpeechRecognition) ----------
