@@ -347,6 +347,12 @@
       <p id="hello" class="hello"></p>
       <p class="banner" data-t="simBanner"></p>
     </div>
+    <div id="judge" class="confirm-box hidden" role="region" aria-labelledby="judge-h" style="margin-bottom:1rem">
+      <h2 id="judge-h" data-t="judgeTitle" tabindex="-1" style="margin-top:0"></h2>
+      <p data-t="judgeText" style="margin:.2rem 0"></p>
+      <p id="judge-when" class="meta" style="margin:.2rem 0"></p>
+      <div id="judge-acts" class="row"></div>
+    </div>
     <div id="welcome" class="confirm-box hidden" role="region" aria-labelledby="welcome-h" style="margin-bottom:1rem">
       <h2 id="welcome-h" data-t="welcomeTitle" tabindex="-1" style="margin-top:0"></h2>
       <p data-t="welcomeText" style="margin:.2rem 0"></p>
@@ -625,6 +631,11 @@
       <section class="panel" aria-labelledby="part-h">
         <h2 id="part-h" data-t="partTitle"></h2>
         <div id="part-list"></div>
+      </section>
+      <section class="panel wide-col" aria-labelledby="jadm-h">
+        <h2 id="jadm-h" data-t="jadmTitle"></h2>
+        <p class="hint" data-t="jadmHelp"></p>
+        <div id="jadm-list"></div>
       </section>
       <section class="panel wide-col" aria-labelledby="met-h">
         <h2 id="met-h" data-t="metTitle"></h2>
@@ -940,6 +951,17 @@ const T = {
     checkinPreviewDone: "Preview only: nothing was saved.",
     welcomeTitle: "Welcome to the KIFAA pilot", welcomeText: "Set a password now, so you can sign in again later with your email and password.",
     welcomeSetPw: "Set a password", welcomeLater: "Later",
+    judgeTitle: "Judge test account",
+    judgeText: "Everything here is sample data, and it goes back to the start every night at 03:00 Dubai time. Calendar changes you approve are real, in a demo Google Calendar. Bookings, payments and messages to other people stay simulated.",
+    judgeWhen: (w) => "Sample data last reset: " + w,
+    judgeReset: "Reset sample data", judgeResetQ: "Reset now? Chats, approvals and changes made in this account are cleared. The demo calendar is not changed.",
+    judgeResetYes: "Yes, reset", judgeResetDone: "Sample data reset.", judgeTooSoon: "It was reset less than a minute ago. Try again shortly.",
+    jadmTitle: "Judge test account",
+    jadmHelp: "One shared account for the championship judges. It leaves the pilot numbers, gets 15 chats a day and resets its sample data every night. Give judges its email and password in the submission portal.",
+    jadmEmpty: "No judge account yet. Invite an address you own, then choose Make judge account next to it.",
+    jadmMake: "Make judge account", jadmMade: "This is now the judge account, with fresh sample data.",
+    jadmStop: "Stop", jadmStopQ: (e) => "Stop using " + e + " as the judge account? Its data stays until the account is erased.", jadmStopYes: "Yes, stop", jadmStopped: "It's no longer the judge account.",
+    jadmCal: "Calendar", jadmTg: "Telegram", jadmReset: "Last reset", jadmYes: "Connected", jadmNo: "Not connected",
     pwTitle: "Sign-in password", pwHelp: "At least 10 characters, with upper- and lower-case letters, a number and a symbol.",
     pwNew: "New password", pwAgain: "Type it again", pwSave: "Save password", pwSaved: "Password saved. You can now sign in with it.",
     pwMismatch: "The two passwords don't match.", pwShort: "Use at least 10 characters.",
@@ -1165,6 +1187,17 @@ const T = {
     checkinPreviewDone: "معاينة فقط: لم يُحفظ شيء.",
     welcomeTitle: "أهلًا بك في تجربة كفاءة", welcomeText: "عيّن كلمة مرور الآن لتتمكن من الدخول لاحقًا ببريدك وكلمة المرور.",
     welcomeSetPw: "تعيين كلمة مرور", welcomeLater: "لاحقًا",
+    judgeTitle: "حساب تجربة المحكّمين",
+    judgeText: "كل ما هنا بيانات تجريبية، وتعود إلى البداية كل ليلة الساعة 03:00 بتوقيت دبي. تغييرات التقويم التي توافق عليها حقيقية، في تقويم Google تجريبي. الحجوزات والمدفوعات والرسائل إلى الآخرين تبقى محاكاة.",
+    judgeWhen: (w) => "آخر إعادة ضبط للبيانات التجريبية: " + w,
+    judgeReset: "إعادة ضبط البيانات التجريبية", judgeResetQ: "إعادة الضبط الآن؟ تُمسح المحادثات والموافقات والتغييرات في هذا الحساب. لا يتغير التقويم التجريبي.",
+    judgeResetYes: "نعم، أعد الضبط", judgeResetDone: "أُعيد ضبط البيانات التجريبية.", judgeTooSoon: "أُعيد الضبط قبل أقل من دقيقة. حاول بعد قليل.",
+    jadmTitle: "حساب تجربة المحكّمين",
+    jadmHelp: "حساب مشترك واحد لمحكّمي البطولة. لا يُحسب في أرقام التجربة، وله 15 محادثة يوميًا، وتُعاد بياناته التجريبية كل ليلة. أعطِ المحكّمين بريده وكلمة مروره في بوابة التقديم.",
+    jadmEmpty: "لا يوجد حساب للمحكّمين بعد. ادعُ عنوانًا تملكه، ثم اختر «اجعله حساب المحكّمين» بجانبه.",
+    jadmMake: "اجعله حساب المحكّمين", jadmMade: "أصبح هذا حساب المحكّمين، ببيانات تجريبية جديدة.",
+    jadmStop: "إيقاف", jadmStopQ: (e) => "إيقاف استخدام " + e + " كحساب للمحكّمين؟ تبقى بياناته حتى يُمسح الحساب.", jadmStopYes: "نعم، أوقف", jadmStopped: "لم يعد حساب المحكّمين.",
+    jadmCal: "التقويم", jadmTg: "تيليجرام", jadmReset: "آخر إعادة ضبط", jadmYes: "متصل", jadmNo: "غير متصل",
     pwTitle: "كلمة مرور الدخول", pwHelp: "10 أحرف على الأقل، فيها حروف إنجليزية كبيرة وصغيرة ورقم ورمز.",
     pwNew: "كلمة المرور الجديدة", pwAgain: "اكتبها مرة أخرى", pwSave: "حفظ كلمة المرور", pwSaved: "حُفظت كلمة المرور. يمكنك الدخول بها الآن.",
     pwMismatch: "كلمتا المرور غير متطابقتين.", pwShort: "استخدم 10 أحرف على الأقل.",
@@ -2706,7 +2739,7 @@ async function checkAdmin() {
   renderView();
   if (view === "admin" && isAdmin) adminEnter();
 }
-function adminEnter() { loadParticipants(); loadMetrics(); }
+function adminEnter() { loadParticipants(); loadMetrics(); loadJudgeAdmin(); }
 const fmtDay = (iso) => iso ? new Intl.DateTimeFormat(lang === "ar" ? "ar" : "en-GB", { day: "numeric", month: "short" }).format(new Date(iso)) : "";
 
 function showLink(email, link, noteKey) {
@@ -2767,7 +2800,14 @@ function renderParticipants() {
       }));
       const rm = el("button", { type: "button", class: "danger", text: t("partRemove") });
       rm.addEventListener("click", () => { adm.removing = p.user_id; renderParticipants(); });
-      acts.append(link, rm);
+      const judge = el("button", { type: "button", text: t("jadmMake") });
+      judge.addEventListener("click", () => busy([judge], async () => {
+        const { error } = await db.rpc("admin_demo_set", { p_user: p.user_id, p_on: true });
+        if (error) return say(errMsg(error), true);
+        say(t("jadmMade"));
+        adminEnter();
+      }));
+      acts.append(link, judge, rm);
     }
     return el("tr", {},
       el("th", { scope: "row", dir: "ltr", text: p.email || "" }),
@@ -2828,10 +2868,95 @@ $("checkin-preview-btn").addEventListener("click", () => {
   $("checkin-h").focus();
 });
 
+// ---------- Judge test account ----------
+const judge = { on: false, resetAt: null, asking: false };
+function renderJudge() {
+  const box = $("judge");
+  box.classList.toggle("hidden", !judge.on);
+  if (!judge.on) return;
+  $("judge-when").textContent = judge.resetAt ? t("judgeWhen")(fmtTime(judge.resetAt)) : "";
+  const acts = $("judge-acts");
+  if (judge.asking) {
+    const yes = el("button", { type: "button", class: "danger", text: t("judgeResetYes") });
+    const no = el("button", { type: "button", text: t("cancel") });
+    yes.addEventListener("click", () => busy([yes, no], async () => {
+      const { data, error } = await db.rpc("demo_reset");
+      judge.asking = false;
+      if (error) { renderJudge(); return say(errMsg(error), true); }
+      if (data && data.ok === false) { renderJudge(); return say(t("judgeTooSoon"), true); }
+      localStorage.setItem("kifaa-judge-reset", "1");
+      location.reload();
+    }));
+    no.addEventListener("click", () => { judge.asking = false; renderJudge(); $("judge-h").focus(); });
+    acts.replaceChildren(el("p", { class: "meta", style: "margin:0;flex-basis:100%", text: t("judgeResetQ") }), yes, no);
+    setTimeout(() => no.focus(), 0);
+  } else {
+    const b = el("button", { type: "button", text: t("judgeReset") });
+    b.addEventListener("click", () => { judge.asking = true; renderJudge(); });
+    acts.replaceChildren(b);
+  }
+}
+async function loadJudge() {
+  const { data, error } = await db.rpc("get_demo_status");
+  judge.on = !error && !!data && data.is_demo === true;
+  judge.resetAt = judge.on ? data.last_reset_at : null;
+  renderJudge();
+  if (judge.on && localStorage.getItem("kifaa-judge-reset")) {
+    localStorage.removeItem("kifaa-judge-reset");
+    say(t("judgeResetDone"));
+  }
+}
+function renderJudgeAdmin() {
+  const box = $("jadm-list");
+  const list = adm.judges || [];
+  if (!list.length) return box.replaceChildren(el("p", { class: "empty", text: t("jadmEmpty") }));
+  const head = el("tr", {}, ...["partEmail", "jadmReset", "partLastIn", "jadmCal", "jadmTg", ""].map((k) => el("th", { scope: "col", text: k ? t(k) : "" })));
+  const rows = list.map((j) => {
+    const acts = el("div", { class: "row" });
+    if (adm.stopping === j.user_id) {
+      const yes = el("button", { type: "button", class: "danger", text: t("jadmStopYes") });
+      const no = el("button", { type: "button", text: t("cancel") });
+      yes.addEventListener("click", () => busy([yes, no], async () => {
+        const { error } = await db.rpc("admin_demo_set", { p_user: j.user_id, p_on: false });
+        adm.stopping = null;
+        if (error) say(errMsg(error), true); else say(t("jadmStopped"));
+        adminEnter();
+      }));
+      no.addEventListener("click", () => { adm.stopping = null; renderJudgeAdmin(); });
+      acts.append(el("p", { class: "meta", style: "margin:0;flex-basis:100%", text: t("jadmStopQ")(j.email) }), yes, no);
+      setTimeout(() => no.focus(), 0);
+    } else {
+      const link = el("button", { type: "button", text: t("partLink") });
+      link.addEventListener("click", () => busy([link], async () => {
+        try { const r = await adminCall({ action: "link", user_id: j.user_id }); showLink(j.email, r.link); }
+        catch (e) { say(e.message, true); }
+      }));
+      const stop = el("button", { type: "button", class: "danger", text: t("jadmStop") });
+      stop.addEventListener("click", () => { adm.stopping = j.user_id; renderJudgeAdmin(); });
+      acts.append(link, stop);
+    }
+    return el("tr", {},
+      el("th", { scope: "row", dir: "ltr", text: j.email || "" }),
+      el("td", { text: j.last_reset_at ? fmtTime(j.last_reset_at) : "–" }),
+      el("td", { text: j.last_sign_in_at ? fmtDay(j.last_sign_in_at) : t("partNever") }),
+      el("td", { text: t(j.calendar ? "jadmYes" : "jadmNo") }),
+      el("td", { text: t(j.telegram ? "jadmYes" : "jadmNo") }),
+      el("td", {}, acts));
+  });
+  box.replaceChildren(el("div", { class: "table-wrap" }, el("table", { class: "side" }, el("thead", {}, head), el("tbody", {}, ...rows))));
+}
+async function loadJudgeAdmin() {
+  const { data, error } = await db.rpc("admin_demo_list");
+  if (error) return say(errMsg(error), true);
+  adm.judges = data || [];
+  renderJudgeAdmin();
+}
+
 function pilotSignedIn(session) {
   $("pw-user").value = session.user.email || "";
   checkAdmin();
   loadCheckin();
+  loadJudge();
   if (ARRIVED_BY_INVITE && !localStorage.getItem("kifaa-welcome-done")) {
     $("welcome").classList.remove("hidden");
     $("welcome-h").focus();
@@ -2839,7 +2964,8 @@ function pilotSignedIn(session) {
 }
 function pilotSignedOut() {
   isAdmin = false;
-  Object.assign(adm, { list: null, metrics: null, removing: null });
+  Object.assign(adm, { list: null, metrics: null, removing: null, judges: null, stopping: null });
+  Object.assign(judge, { on: false, resetAt: null, asking: false }); renderJudge(); $("jadm-list").replaceChildren();
   $("part-list").replaceChildren(); $("met-tiles").replaceChildren(); $("met-weeks").replaceChildren();
   $("inv-result").classList.add("hidden"); $("inv-result").replaceChildren();
   showCheckin(false);
@@ -2851,6 +2977,8 @@ function pilotRelabel() {
   if (!$("checkin").classList.contains("hidden")) renderCheckinButtons();
   if (adm.list) renderParticipants();
   if (adm.metrics) renderMetrics();
+  if (adm.judges) renderJudgeAdmin();
+  renderJudge();
 }
 window.pilotReady = true;
 
