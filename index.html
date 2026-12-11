@@ -1609,8 +1609,10 @@ function renderChat(s) {
   let lastKifaa = -1;
   msgs.forEach((m, i) => { if (m.role === "kifaa") lastKifaa = i; });
   let options = [];
+  // Tool calls ("KIFAA used: list_tasks") are not shown. They are skipped here rather than filtered out
+  // first, so each reply keeps its position in the conversation (ratings are saved by that position).
   log.replaceChildren(...msgs.map((m, i) => {
-    if (m.role === "tool") return el("div", { class: "msg tool", text: t("chatUsed") + ": " + m.text });
+    if (m.role === "tool") return null;
     if (m.role !== "kifaa") return el("div", { class: "msg user", dir: "auto", text: m.text });
     const parts = splitOptions(m.text);
     if (i === lastKifaa && i === msgs.length - 1 - msgs.slice(i + 1).filter((x) => x.role === "tool").length) options = parts.options;
@@ -1623,7 +1625,7 @@ function renderChat(s) {
     }
     if (s.conversation_id && !(s.busy && i === lastKifaa)) acts.append(...thumbs(s.conversation_id, i));
     return el("div", { class: "msg-wrap" }, bubble, acts);
-  }));
+  }).filter(Boolean));
   if (atBottom || s.busy) log.scrollTop = log.scrollHeight;
   if (s.conversation_id && chat.ratingsFor !== s.conversation_id) loadRatings(s.conversation_id);
   renderChoices(s.busy || s.status === "ended" ? [] : options);
