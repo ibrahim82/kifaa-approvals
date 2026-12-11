@@ -267,6 +267,21 @@
   @media (max-width: 60rem) { .compare-grid { grid-template-columns: minmax(0, 1fr); } }
   html[data-size] .compare-grid { grid-template-columns: minmax(0, 1fr); }
   @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+  /* Pilot: admin tiles, reply ratings, weekly check-in */
+  .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; align-items: start; }
+  .admin-grid > section { margin: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .6rem; margin-top: .6rem; }
+  .tile { border: 1px solid var(--line); border-radius: 10px; padding: .6rem .75rem; background: var(--bg); }
+  .tile b { display: block; font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+  .tile span { color: var(--muted); font-size: .85rem; }
+  .msg-acts { display: flex; flex-wrap: wrap; gap: .35rem; }
+  button.thumb { min-height: 40px; padding: .2rem .7rem; font-size: .82rem; border-radius: 99px; }
+  button.thumb[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
+  .scale { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .4rem; }
+  .scale button { min-width: 48px; }
+  .scale button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .invite-link { width: 100%; font-family: ui-monospace, Menlo, monospace; font-size: .8rem; margin-top: .4rem; }
+  #checkin { border: 2px solid var(--gold); }
 </style>
 </head>
 <body>
@@ -285,6 +300,7 @@
   <nav class="tools" data-t-label="toolsLabel">
     <button id="home-btn" type="button" class="hidden" data-t="homeBtn"></button>
     <button id="compare-btn" type="button" class="hidden" data-t="compareBtn"></button>
+    <button id="admin-btn" type="button" class="hidden" data-t="adminBtn"></button>
     <button id="settings-btn" type="button" data-t="settingsBtn"></button>
     <button id="display-btn" type="button"><span aria-hidden="true">Aa </span><span data-t="displayBtn"></span></button>
     <button id="lang" type="button"></button>
@@ -331,6 +347,12 @@
       <p id="hello" class="hello"></p>
       <p class="banner" data-t="simBanner"></p>
     </div>
+    <div id="welcome" class="confirm-box hidden" role="region" aria-labelledby="welcome-h" style="margin-bottom:1rem">
+      <h2 id="welcome-h" data-t="welcomeTitle" tabindex="-1" style="margin-top:0"></h2>
+      <p data-t="welcomeText" style="margin:.2rem 0"></p>
+      <div class="row"><button id="welcome-pw" type="button" class="primary" data-t="welcomeSetPw"></button>
+        <button id="welcome-close" type="button" data-t="welcomeLater"></button></div>
+    </div>
     <div class="home-grid">
       <section class="card chat-card" aria-labelledby="chat-h">
         <h2 id="chat-h" data-t="chatTitle" tabindex="-1"></h2>
@@ -372,6 +394,16 @@
       </section>
 
       <aside class="side" data-t-label="sideLabel">
+        <section id="checkin" class="panel hidden" aria-labelledby="checkin-h">
+          <h2 id="checkin-h" data-t="checkinTitle" tabindex="-1"></h2>
+          <p id="checkin-preview" class="hint hidden" data-t="checkinPreviewNote"></p>
+          <p id="checkin-q1" class="meta" data-t="checkinQ1"></p>
+          <div id="checkin-help" class="scale" role="group" aria-labelledby="checkin-q1"></div>
+          <p id="checkin-q2" class="meta" data-t="checkinQ2"></p>
+          <div id="checkin-min" class="scale" role="group" aria-labelledby="checkin-q2"></div>
+          <div class="row"><button id="checkin-save" type="button" class="primary" data-t="checkinSave" disabled></button>
+            <button id="checkin-skip" type="button" data-t="checkinSkip"></button></div>
+        </section>
         <section class="panel" aria-labelledby="today-h">
           <h2 id="today-h" data-t="todayTitle" tabindex="-1"></h2>
           <p id="today-date" class="today-date"></p>
@@ -556,12 +588,57 @@
         </details>
       </section>
 
+      <section id="password-settings" class="panel signed-only" aria-labelledby="pw-h">
+        <h2 id="pw-h" data-t="pwTitle" tabindex="-1"></h2>
+        <p class="meta" data-t="pwHelp"></p>
+        <form id="pw-set-form" novalidate>
+          <input id="pw-user" type="email" autocomplete="username" class="sr-only" readonly tabindex="-1" aria-hidden="true">
+          <label for="pw-new" data-t="pwNew"></label>
+          <input id="pw-new" type="password" minlength="10" maxlength="72" autocomplete="new-password">
+          <label for="pw-again" data-t="pwAgain"></label>
+          <input id="pw-again" type="password" minlength="10" maxlength="72" autocomplete="new-password">
+          <div class="row"><button id="pw-save" type="submit" class="primary" data-t="pwSave"></button></div>
+        </form>
+      </section>
+
       <section class="panel signed-only wide-col" aria-labelledby="history-h">
         <h2 id="history-h" data-t="historyTitle"></h2>
         <div id="history"></div>
       </section>
     </div>
   </div>
+  <!-- Admin (owner only): pilot invites and totals. No messages, places or events are shown here. -->
+  <div id="view-admin" class="hidden">
+    <h2 id="admin-h" data-t="adminTitle" tabindex="-1" style="font-size:1.7rem"></h2>
+    <p class="meta" data-t="adminHelp" style="max-width:48rem"></p>
+    <div class="admin-grid">
+      <section class="panel" aria-labelledby="inv-h">
+        <h2 id="inv-h" data-t="invTitle"></h2>
+        <form id="inv-form" novalidate>
+          <label for="inv-email" data-t="invEmail"></label>
+          <input id="inv-email" type="email" maxlength="254" autocomplete="off" spellcheck="false">
+          <div class="row"><button id="inv-go" type="submit" class="primary" data-t="invGo"></button></div>
+        </form>
+        <p class="hint" data-t="invHelp"></p>
+        <div id="inv-result" class="confirm-box hidden" role="group" aria-labelledby="inv-result-h"></div>
+      </section>
+      <section class="panel" aria-labelledby="part-h">
+        <h2 id="part-h" data-t="partTitle"></h2>
+        <div id="part-list"></div>
+      </section>
+      <section class="panel wide-col" aria-labelledby="met-h">
+        <h2 id="met-h" data-t="metTitle"></h2>
+        <label class="check"><input id="met-admins" type="checkbox"> <span data-t="metIncludeMe"></span></label>
+        <div id="met-tiles" class="tiles"></div>
+        <h3 data-t="metWeekly"></h3>
+        <div class="table-wrap"><table id="met-weeks" class="side"></table></div>
+        <p id="met-note" class="hint"></p>
+        <div class="row"><button id="met-refresh" type="button" data-t="metRefresh"></button>
+          <button id="checkin-preview-btn" type="button" data-t="checkinPreviewBtn"></button></div>
+      </section>
+    </div>
+  </div>
+
   <!-- Compare: restaurants and hotels side by side, shopping links, saved comparisons -->
   <div id="view-compare" class="hidden">
     <h2 id="cmpv-h" data-t="cmpvTitle" tabindex="-1" style="font-size:1.7rem"></h2>
@@ -636,6 +713,8 @@
 // limit each signed-in user to their own data.
 const SUPABASE_URL = "https://xbcaspaikjeovemvnhgm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_kPzAsN1w_JVrZ2W2m7-jng_ABBGNFGS";
+// An invite link lands here with "type=invite" in the URL fragment; read it before the client signs in and clears it.
+const ARRIVED_BY_INVITE = /(?:^#|&)type=invite(?:&|$)/.test(location.hash);
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ---------- Text (English / Arabic) ----------
@@ -828,6 +907,42 @@ const T = {
     ph: [["Today's plan", "What's my plan for today?"], ["What's next?", "What should I do next?"],
          ["Add a task", "I want to add a task."], ["Say it simpler", "Please repeat your last reply in shorter, simpler words."],
          ["What can you do?", "What can you help me with?"]],
+    adminBtn: "Admin", adminTitle: "Pilot admin",
+    adminHelp: "Invite pilot users and see how KIFAA is used. Totals only: no messages, places or calendar events are shown here.",
+    invTitle: "Invite someone", invEmail: "Their email address", invGo: "Create invite link",
+    invHelp: "No email is sent. You get a sign-in link to pass on privately. Invited people can start 3 KIFAA chats a day.",
+    invLinkFor: (e) => "Sign-in link for " + e, invCopy: "Copy link", invCopied: "Link copied.",
+    invLinkNote: "Works once and expires in about 1 hour. Send it privately, for example in a direct message: anyone with the link can sign in as this person.",
+    invNew: "Account created and added to the pilot.", invExisting: "This person already had an account. They are now in the pilot.",
+    invAgain: "Already in the pilot. Here is a fresh link.", invBadEmail: "Enter a valid email address.",
+    partTitle: "Participants", partEmpty: "No one invited yet.", partEmail: "Email", partInvited: "Invited",
+    partLastIn: "Last sign-in", partChats: "Chats (7 days)", partNever: "Not yet", partRemoved: "Removed",
+    partLink: "New link", partRemove: "Remove", partRemoveQ: (e) => "Remove " + e + " from the pilot? They keep their account and data but can't start chats.",
+    partRemoveYes: "Yes, remove", partRemovedOk: "Removed from the pilot.",
+    metTitle: "Pilot numbers", metIncludeMe: "Include my own account", metWeekly: "By week (weeks start Monday, Dubai time)",
+    metRefresh: "Refresh numbers", metJoined: "signed in / invited", metActive7: "active in the last 7 days",
+    metReturning: "came back in a 2nd week", metChats: "chats", metMessages: "messages sent", metGazeVoice: "by gaze · by voice",
+    metHelpful: "replies rated helpful", metAvgHelp: "average weekly rating (out of 5)", metMinutes: "minutes saved (reported)",
+    metDecisions: "approvals decided (approved)", metRealActions: "real calendar changes", metBriefs: "morning briefs sent",
+    metAlerts: "travel alerts sent", metCompare: "compare searches", metConnected: "connected calendar · Telegram",
+    metCost: "chat cost so far", metWeekOf: "Week of", metActive: "Active", metColChats: "Chats", metColMsgs: "Messages", metColMin: "Minutes saved", metColCost: "Cost", metRated: "Helpful replies", metAvg: "Avg rating",
+    metNote: (n, mine, at) => "Totals for " + n + (n === 1 ? " person" : " people") + (mine ? " (pilot participants and you)" : " (pilot participants)") + ". Updated " + at + ".",
+    adm_not_admin: "Only the KIFAA owner can do this.", adm_bad_email: "Enter a valid email address.",
+    adm_invite_failed: "Couldn't create the invite. Try again.", adm_link_failed: "Couldn't create a sign-in link. Try again.",
+    adm_not_participant: "That person isn't in the pilot.", admError: "Something went wrong. Try again.",
+    rateUp: "Helpful", rateDown: "Not helpful", rateUpLabel: "Mark this reply as helpful", rateDownLabel: "Mark this reply as not helpful",
+    rateThanks: "Thanks for the feedback.",
+    checkinTitle: "Weekly check-in", checkinQ1: "How much did KIFAA help you this week? 1 = not at all, 5 = a lot.",
+    checkinQ2: "Roughly how much time did it save you this week?", checkinOf5: "out of 5",
+    min_0: "None", min_15: "About 15 min", min_30: "About 30 min", min_60: "About 1 hour", min_120: "2 hours or more",
+    checkinSave: "Send", checkinSkip: "Not now", checkinThanks: "Thanks! That helps a lot.",
+    checkinPreviewBtn: "Preview weekly check-in", checkinPreviewNote: "Preview: what pilot users see once a week. Nothing you choose here is saved.",
+    checkinPreviewDone: "Preview only: nothing was saved.",
+    welcomeTitle: "Welcome to the KIFAA pilot", welcomeText: "Set a password now, so you can sign in again later with your email and password.",
+    welcomeSetPw: "Set a password", welcomeLater: "Later",
+    pwTitle: "Sign-in password", pwHelp: "At least 10 characters, with upper- and lower-case letters, a number and a symbol.",
+    pwNew: "New password", pwAgain: "Type it again", pwSave: "Save password", pwSaved: "Password saved. You can now sign in with it.",
+    pwMismatch: "The two passwords don't match.", pwShort: "Use at least 10 characters.",
   },
   ar: {
     title: "موافقات كفاءة", langBtn: "English", refresh: "تحديث", signOut: "تسجيل الخروج",
@@ -1017,6 +1132,42 @@ const T = {
     ph: [["خطة اليوم", "ما خطتي لليوم؟"], ["ماذا بعد؟", "ماذا أفعل الآن؟"],
          ["أضف مهمة", "أريد إضافة مهمة."], ["بكلام أبسط", "أعد ردك الأخير بكلمات أقصر وأبسط."],
          ["ماذا تستطيع؟", "بماذا يمكنك مساعدتي؟"]],
+    adminBtn: "الإدارة", adminTitle: "إدارة التجربة",
+    adminHelp: "ادعُ مستخدمي التجربة وشاهد كيف يُستخدم كفاءة. أرقام إجمالية فقط: لا تظهر هنا أي رسائل أو أماكن أو مواعيد.",
+    invTitle: "دعوة شخص", invEmail: "بريده الإلكتروني", invGo: "إنشاء رابط دعوة",
+    invHelp: "لا يُرسَل أي بريد. ستحصل على رابط دخول ترسله بنفسك بشكل خاص. يستطيع المدعوون بدء 3 محادثات مع كفاءة يوميًا.",
+    invLinkFor: (e) => "رابط الدخول لـ " + e, invCopy: "نسخ الرابط", invCopied: "تم نسخ الرابط.",
+    invLinkNote: "يعمل مرة واحدة وتنتهي صلاحيته بعد ساعة تقريبًا. أرسله بشكل خاص، مثلًا في رسالة مباشرة: من يملك الرابط يستطيع الدخول باسم هذا الشخص.",
+    invNew: "أُنشئ الحساب وأُضيف إلى التجربة.", invExisting: "لدى هذا الشخص حساب من قبل، وقد أُضيف الآن إلى التجربة.",
+    invAgain: "مشارك في التجربة من قبل. هذا رابط جديد.", invBadEmail: "أدخل بريدًا إلكترونيًا صحيحًا.",
+    partTitle: "المشاركون", partEmpty: "لم تُرسَل أي دعوة بعد.", partEmail: "البريد", partInvited: "تاريخ الدعوة",
+    partLastIn: "آخر دخول", partChats: "المحادثات (7 أيام)", partNever: "لم يدخل بعد", partRemoved: "أُزيل",
+    partLink: "رابط جديد", partRemove: "إزالة", partRemoveQ: (e) => "إزالة " + e + " من التجربة؟ يبقى حسابه وبياناته لكنه لن يستطيع بدء محادثات.",
+    partRemoveYes: "نعم، أزله", partRemovedOk: "أُزيل من التجربة.",
+    metTitle: "أرقام التجربة", metIncludeMe: "تضمين حسابي", metWeekly: "حسب الأسبوع (يبدأ الأسبوع يوم الاثنين بتوقيت دبي)",
+    metRefresh: "تحديث الأرقام", metJoined: "دخلوا / دُعوا", metActive7: "نشطون في آخر 7 أيام",
+    metReturning: "عادوا في أسبوع ثانٍ", metChats: "محادثات", metMessages: "رسائل مرسلة", metGazeVoice: "بالنظر · بالصوت",
+    metHelpful: "ردود قُيّمت مفيدة", metAvgHelp: "متوسط التقييم الأسبوعي (من 5)", metMinutes: "دقائق موفّرة (حسب المستخدمين)",
+    metDecisions: "موافقات حُسمت (وافقوا)", metRealActions: "تغييرات فعلية في التقويم", metBriefs: "ملخصات صباحية أُرسلت",
+    metAlerts: "تنبيهات طريق أُرسلت", metCompare: "عمليات بحث ومقارنة", metConnected: "ربطوا التقويم · تيليجرام",
+    metCost: "تكلفة المحادثات حتى الآن", metWeekOf: "أسبوع", metActive: "نشطون", metColChats: "المحادثات", metColMsgs: "الرسائل", metColMin: "دقائق موفّرة", metColCost: "التكلفة", metRated: "ردود مفيدة", metAvg: "متوسط التقييم",
+    metNote: (n, mine, at) => "إجمالي " + n + " شخص" + (mine ? " (المشاركون وأنت)" : " (المشاركون في التجربة)") + ". آخر تحديث " + at + ".",
+    adm_not_admin: "هذا متاح لمالك كفاءة فقط.", adm_bad_email: "أدخل بريدًا إلكترونيًا صحيحًا.",
+    adm_invite_failed: "تعذّر إنشاء الدعوة. حاول مرة أخرى.", adm_link_failed: "تعذّر إنشاء رابط الدخول. حاول مرة أخرى.",
+    adm_not_participant: "هذا الشخص ليس ضمن التجربة.", admError: "حدث خطأ. حاول مرة أخرى.",
+    rateUp: "مفيد", rateDown: "غير مفيد", rateUpLabel: "قيّم هذا الرد بأنه مفيد", rateDownLabel: "قيّم هذا الرد بأنه غير مفيد",
+    rateThanks: "شكرًا على رأيك.",
+    checkinTitle: "سؤال الأسبوع", checkinQ1: "إلى أي حد ساعدك كفاءة هذا الأسبوع؟ 1 = لم يساعد، 5 = ساعد كثيرًا.",
+    checkinQ2: "كم وفّر عليك من الوقت هذا الأسبوع تقريبًا؟", checkinOf5: "من 5",
+    min_0: "لا شيء", min_15: "نحو 15 دقيقة", min_30: "نحو 30 دقيقة", min_60: "نحو ساعة", min_120: "ساعتان أو أكثر",
+    checkinSave: "إرسال", checkinSkip: "ليس الآن", checkinThanks: "شكرًا! هذا يساعدنا كثيرًا.",
+    checkinPreviewBtn: "معاينة سؤال الأسبوع", checkinPreviewNote: "معاينة لما يراه المشاركون مرة كل أسبوع. لا يُحفظ شيء مما تختاره هنا.",
+    checkinPreviewDone: "معاينة فقط: لم يُحفظ شيء.",
+    welcomeTitle: "أهلًا بك في تجربة كفاءة", welcomeText: "عيّن كلمة مرور الآن لتتمكن من الدخول لاحقًا ببريدك وكلمة المرور.",
+    welcomeSetPw: "تعيين كلمة مرور", welcomeLater: "لاحقًا",
+    pwTitle: "كلمة مرور الدخول", pwHelp: "10 أحرف على الأقل، فيها حروف إنجليزية كبيرة وصغيرة ورقم ورمز.",
+    pwNew: "كلمة المرور الجديدة", pwAgain: "اكتبها مرة أخرى", pwSave: "حفظ كلمة المرور", pwSaved: "حُفظت كلمة المرور. يمكنك الدخول بها الآن.",
+    pwMismatch: "كلمتا المرور غير متطابقتين.", pwShort: "استخدم 10 أحرف على الأقل.",
   },
 };
 let lang = localStorage.getItem("kifaa-lang") || ((navigator.language || "").startsWith("ar") ? "ar" : "en");
@@ -1037,6 +1188,7 @@ function applyLang() {
   $("lang").textContent = t("langBtn");
   $("lang").lang = lang === "ar" ? "en" : "ar";
   if (window.gazeReady) gazeRelabel(); // set once the gaze section below has run
+  if (window.pilotReady) pilotRelabel();
 }
 
 // ---------- Helpers (all user and agent text is set with textContent, never as HTML) ----------
@@ -1257,15 +1409,18 @@ function renderCompare(c) {
 }
 
 // ---------- Views: Home (conversation + today) and Settings ----------
-const viewFromHash = () => location.hash === "#settings" ? "settings" : location.hash === "#compare" ? "compare" : "home";
+const viewFromHash = () => location.hash === "#settings" ? "settings" : location.hash === "#compare" ? "compare" : location.hash === "#admin" ? "admin" : "home";
+let isAdmin = false;
 let view = viewFromHash();
 let profileName = "";
 function renderView() {
   const signedIn = !!signedInUser;
-  const settings = view === "settings", compare = view === "compare";
+  const settings = view === "settings", compare = view === "compare", admin = view === "admin" && isAdmin && signedIn;
+  $("view-admin").classList.toggle("hidden", !admin);
+  $("admin-btn").classList.toggle("hidden", !isAdmin || !signedIn || admin);
   $("view-settings").classList.toggle("hidden", !settings);
   $("view-compare").classList.toggle("hidden", !compare || !signedIn);
-  $("app").classList.toggle("hidden", settings || compare || !signedIn);
+  $("app").classList.toggle("hidden", settings || compare || admin || !signedIn);
   $("signin").classList.toggle("hidden", settings || signedIn);
   document.querySelectorAll(".signed-only").forEach((n) => n.classList.toggle("hidden", !signedIn));
   $("settings-btn").classList.toggle("hidden", settings);
@@ -1275,10 +1430,11 @@ function renderView() {
 }
 function showView(v) {
   view = v;
-  history.replaceState(null, "", v === "settings" ? "#settings" : v === "compare" ? "#compare" : location.pathname + location.search);
+  history.replaceState(null, "", v === "settings" ? "#settings" : v === "compare" ? "#compare" : v === "admin" ? "#admin" : location.pathname + location.search);
   renderView();
   if (v === "settings") $("settings-h").focus();
   else if (v === "compare" && signedInUser) { $("cmpv-h").focus(); window.cmpEnter(); }
+  else if (v === "admin" && isAdmin && signedInUser) { $("admin-h").focus(); adminEnter(); }
   else if (signedInUser) $("chat-h").focus();
   window.scrollTo(0, 0);
 }
@@ -1286,7 +1442,9 @@ $("settings-btn").addEventListener("click", () => showView("settings"));
 $("home-btn").addEventListener("click", () => showView("home"));
 $("compare-btn").addEventListener("click", () => showView("compare"));
 $("brand-link").addEventListener("click", (ev) => { ev.preventDefault(); showView("home"); });
-window.addEventListener("hashchange", () => { view = viewFromHash(); renderView(); if (view === "compare" && signedInUser) window.cmpEnter(); });
+window.addEventListener("hashchange", () => { view = viewFromHash(); renderView(); if (view === "compare" && signedInUser) window.cmpEnter();
+  if (view === "admin" && isAdmin && signedInUser) adminEnter(); });
+$("admin-btn").addEventListener("click", () => showView("admin"));
 
 function renderHello() {
   const h = new Date().getHours();
@@ -1386,12 +1544,17 @@ function renderChat(s) {
     const parts = splitOptions(m.text);
     if (i === lastKifaa && i === msgs.length - 1 - msgs.slice(i + 1).filter((x) => x.role === "tool").length) options = parts.options;
     const bubble = el("div", { class: "msg kifaa", dir: "auto", text: parts.body });
-    if (!tts.ok) return bubble;
-    const speakBtn = el("button", { type: "button", class: "speak", text: t("readAloud"), "aria-label": t("readAloudLabel") });
-    speakBtn.addEventListener("click", () => speakReply(m.text));
-    return el("div", { class: "msg-wrap" }, bubble, speakBtn);
+    const acts = el("div", { class: "msg-acts" });
+    if (tts.ok) {
+      const speakBtn = el("button", { type: "button", class: "speak", text: t("readAloud"), "aria-label": t("readAloudLabel") });
+      speakBtn.addEventListener("click", () => speakReply(m.text));
+      acts.append(speakBtn);
+    }
+    if (s.conversation_id && !(s.busy && i === lastKifaa)) acts.append(...thumbs(s.conversation_id, i));
+    return el("div", { class: "msg-wrap" }, bubble, acts);
   }));
   if (atBottom || s.busy) log.scrollTop = log.scrollHeight;
+  if (s.conversation_id && chat.ratingsFor !== s.conversation_id) loadRatings(s.conversation_id);
   renderChoices(s.busy || s.status === "ended" ? [] : options);
   $("chat-busy").classList.toggle("hidden", !s.busy);
   $("chat-cost").textContent = s.cost_usd == null ? "" :
@@ -1434,7 +1597,7 @@ async function pollChat() {
 }
 function resetChat(statusKey = "chatIntro") {
   clearTimeout(chat.timer);
-  Object.assign(chat, { id: null, timer: null, last: null, replies: 0, polls: 0, loadedExisting: false });
+  Object.assign(chat, { id: null, timer: null, last: null, replies: 0, polls: 0, loadedExisting: false, ratings: {}, ratingsFor: null });
   $("chat-log").replaceChildren();
   renderChoices([]);
   $("chat-approvals").replaceChildren(); $("chat-approvals").classList.add("hidden");
@@ -2111,6 +2274,7 @@ async function showFor(session) {
     if ($("status").textContent === t("loading")) say(t("signedInAs") + " " + (session.user.email || ""));
     loadChat();
     if (view === "compare") window.cmpEnter();
+    pilotSignedIn(session);
   } else {
     resetChat("");
     stopSpeaking();
@@ -2123,6 +2287,7 @@ async function showFor(session) {
     for (const id of ["home-addr", "work-addr"]) { $(id).value = ""; delete $(id).dataset.dirty; }
     profileName = ""; $("today-list").replaceChildren(); $("open-list").replaceChildren();
     if (window.cmpReset) window.cmpReset();
+    pilotSignedOut();
   }
 }
 
@@ -2409,6 +2574,285 @@ document.addEventListener("visibilitychange", async () => {
   const { data } = await db.auth.getSession();
   if (data.session) await loadAll();
 });
+
+// ---------- Pilot: reply ratings, weekly check-in, password, admin (owner only) ----------
+// Ratings and check-ins are the user's own rows (functions check auth.uid()). The admin screen shows only
+// totals and the participant list; it is shown only when admin_is() says so, and every admin function
+// checks again on the server.
+
+// Reply ratings: one per KIFAA reply, keyed by the reply's position in the conversation. The text isn't stored.
+function thumbs(convId, i) {
+  const cur = (chat.ratings || {})[i] || 0;
+  const mk = (v, key, label) => {
+    const b = el("button", { type: "button", class: "thumb", "aria-pressed": String(cur === v), "aria-label": t(label),
+      text: (v === 1 ? "👍 " : "👎 ") + t(key) });
+    b.addEventListener("click", () => rateReply(convId, i, ((chat.ratings || {})[i] || 0) === v ? 0 : v));
+    return b;
+  };
+  return [mk(1, "rateUp", "rateUpLabel"), mk(-1, "rateDown", "rateDownLabel")];
+}
+async function loadRatings(convId) {
+  chat.ratingsFor = convId;
+  chat.ratings = {};
+  const { data, error } = await db.rpc("get_reply_ratings", { p_conversation: convId });
+  if (error || chat.ratingsFor !== convId) return;
+  chat.ratings = data || {};
+  if (chat.last && chat.last.conversation_id === convId) renderChat(chat.last);
+}
+async function rateReply(convId, i, v) {
+  const before = (chat.ratings || {})[i] || 0;
+  chat.ratings = { ...(chat.ratings || {}), [i]: v };
+  if (!v) delete chat.ratings[i];
+  if (chat.last) renderChat(chat.last);
+  const { error } = await db.rpc("rate_reply", { p_conversation: convId, p_index: i, p_rating: v });
+  if (error) {
+    chat.ratings = { ...chat.ratings, [i]: before };
+    if (!before) delete chat.ratings[i];
+    if (chat.last) renderChat(chat.last);
+    return say(errMsg(error), true);
+  }
+  if (v) announce(t("rateThanks"));
+}
+
+// Weekly check-in: due once a week for pilot participants (the server decides).
+const checkin = { help: 0, min: null, preview: false };
+const MIN_OPTS = [0, 15, 30, 60, 120];
+function renderCheckinButtons() {
+  $("checkin-help").replaceChildren(...[1, 2, 3, 4, 5].map((n) => {
+    const b = el("button", { type: "button", "aria-pressed": String(checkin.help === n), "aria-label": n + " " + t("checkinOf5"), text: String(n) });
+    b.addEventListener("click", () => { checkin.help = n; renderCheckinButtons(); });
+    return b;
+  }));
+  $("checkin-min").replaceChildren(...MIN_OPTS.map((m) => {
+    const b = el("button", { type: "button", "aria-pressed": String(checkin.min === m), text: t("min_" + m) });
+    b.addEventListener("click", () => { checkin.min = m; renderCheckinButtons(); });
+    return b;
+  }));
+  $("checkin-save").disabled = !(checkin.help && checkin.min != null);
+}
+function showCheckin(on, preview = false) {
+  Object.assign(checkin, { help: 0, min: null, preview });
+  $("checkin").classList.toggle("hidden", !on);
+  $("checkin-preview").classList.toggle("hidden", !preview);
+  if (on) renderCheckinButtons();
+}
+async function loadCheckin() {
+  const { data, error } = await db.rpc("get_checkin");
+  if (!error && !checkin.preview) showCheckin(!!(data && data.due));
+}
+$("checkin-save").addEventListener("click", async () => {
+  if (!(checkin.help && checkin.min != null)) return;
+  if (checkin.preview) { showCheckin(false); return say(t("checkinPreviewDone")); }
+  await busy([$("checkin-save"), $("checkin-skip")], async () => {
+    const { error } = await db.rpc("submit_checkin", { p_helpfulness: checkin.help, p_minutes: checkin.min });
+    if (error) return say(errMsg(error), true);
+    showCheckin(false);
+    say(t("checkinThanks"));
+    $("chat-h").focus();
+  });
+});
+$("checkin-skip").addEventListener("click", async () => {
+  if (checkin.preview) { showCheckin(false); return say(t("checkinPreviewDone")); }
+  const { error } = await db.rpc("skip_checkin");
+  if (error) return say(errMsg(error), true);
+  showCheckin(false);
+  $("chat-h").focus();
+});
+
+// Password: invited people arrive through a one-time link and have no password yet.
+function goToPassword() {
+  showView("settings");
+  $("password-settings").scrollIntoView({ block: "start" });
+  $("pw-new").focus();
+}
+$("welcome-pw").addEventListener("click", goToPassword);
+$("welcome-close").addEventListener("click", () => {
+  localStorage.setItem("kifaa-welcome-done", "1");
+  $("welcome").classList.add("hidden");
+  $("chat-h").focus();
+});
+$("pw-set-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const a = $("pw-new").value, b = $("pw-again").value;
+  if (a.length < 10) return say(t("pwShort"), true);
+  if (a !== b) return say(t("pwMismatch"), true);
+  await busy([$("pw-save")], async () => {
+    const { error } = await db.auth.updateUser({ password: a });
+    if (error) return say(errMsg(error), true);
+    $("pw-new").value = ""; $("pw-again").value = "";
+    localStorage.setItem("kifaa-welcome-done", "1");
+    $("welcome").classList.add("hidden");
+    say(t("pwSaved"));
+  });
+});
+
+// Admin
+const ADMIN_URL = SUPABASE_URL + "/functions/v1/kifaa-admin";
+const adm = { list: null, metrics: null, removing: null };
+async function adminCall(body) {
+  const { data } = await db.auth.getSession();
+  const token = data.session && data.session.access_token;
+  if (!token) throw Object.assign(new Error(t("chatSignedOut")), { code: "not_signed_in" });
+  const res = await fetch(ADMIN_URL, { method: "POST", body: JSON.stringify(body),
+    headers: { "content-type": "application/json", authorization: "Bearer " + token } });
+  let out = {};
+  try { out = await res.json(); } catch { /* empty body */ }
+  if (!res.ok) throw Object.assign(new Error(T[lang]["adm_" + out.error] || t("admError")), { code: out.error });
+  return out;
+}
+async function checkAdmin() {
+  const { data, error } = await db.rpc("admin_is");
+  isAdmin = !error && data === true;
+  renderView();
+  if (view === "admin" && isAdmin) adminEnter();
+}
+function adminEnter() { loadParticipants(); loadMetrics(); }
+const fmtDay = (iso) => iso ? new Intl.DateTimeFormat(lang === "ar" ? "ar" : "en-GB", { day: "numeric", month: "short" }).format(new Date(iso)) : "";
+
+function showLink(email, link, noteKey) {
+  const box = $("inv-result");
+  const input = el("input", { class: "invite-link", type: "text", readonly: "", "aria-label": t("invLinkFor")(email) });
+  input.value = link;
+  const copy = el("button", { type: "button", class: "primary", text: t("invCopy") });
+  copy.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(link); say(t("invCopied")); }
+    catch { input.select(); }
+  });
+  box.replaceChildren(
+    el("h3", { id: "inv-result-h", text: t("invLinkFor")(email), style: "margin-top:0" }),
+    noteKey ? el("p", { class: "meta", text: t(noteKey) }) : null,
+    input, el("div", { class: "row" }, copy), el("p", { class: "hint", text: t("invLinkNote") }));
+  box.classList.remove("hidden");
+  copy.focus();
+}
+$("inv-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const email = $("inv-email").value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return say(t("invBadEmail"), true);
+  await busy([$("inv-go")], async () => {
+    try {
+      const r = await adminCall({ action: "invite", email });
+      $("inv-email").value = "";
+      showLink(email, r.link, r.again ? "invAgain" : r.new_account ? "invNew" : "invExisting");
+      adminEnter();
+    } catch (e) { say(e.message, true); }
+  });
+});
+
+function renderParticipants() {
+  const box = $("part-list");
+  const list = adm.list || [];
+  if (!list.length) return box.replaceChildren(el("p", { class: "empty", text: t("partEmpty") }));
+  const head = el("tr", {}, ...["partEmail", "partInvited", "partLastIn", "partChats", ""].map((k) => el("th", { scope: "col", text: k ? t(k) : "" })));
+  const rows = list.map((p) => {
+    const acts = el("div", { class: "row" });
+    if (p.removed_at) acts.append(el("span", { class: "meta", text: t("partRemoved") }));
+    else if (adm.removing === p.user_id) {
+      const yes = el("button", { type: "button", class: "danger", text: t("partRemoveYes") });
+      const no = el("button", { type: "button", text: t("cancel") });
+      yes.addEventListener("click", () => busy([yes, no], async () => {
+        const { error } = await db.rpc("admin_pilot_remove", { p_user: p.user_id });
+        adm.removing = null;
+        if (error) say(errMsg(error), true); else say(t("partRemovedOk"));
+        adminEnter();
+      }));
+      no.addEventListener("click", () => { adm.removing = null; renderParticipants(); });
+      acts.append(el("p", { class: "meta", style: "margin:0;flex-basis:100%", text: t("partRemoveQ")(p.email) }), yes, no);
+      setTimeout(() => no.focus(), 0);
+    } else {
+      const link = el("button", { type: "button", text: t("partLink") });
+      link.addEventListener("click", () => busy([link], async () => {
+        try { const r = await adminCall({ action: "link", user_id: p.user_id }); showLink(p.email, r.link); }
+        catch (e) { say(e.message, true); }
+      }));
+      const rm = el("button", { type: "button", class: "danger", text: t("partRemove") });
+      rm.addEventListener("click", () => { adm.removing = p.user_id; renderParticipants(); });
+      acts.append(link, rm);
+    }
+    return el("tr", {},
+      el("th", { scope: "row", dir: "ltr", text: p.email || "" }),
+      el("td", { text: fmtDay(p.invited_at) }),
+      el("td", { text: p.last_sign_in_at ? fmtDay(p.last_sign_in_at) : t("partNever") }),
+      el("td", { text: String(p.chats_7d ?? 0) }),
+      el("td", {}, acts));
+  });
+  box.replaceChildren(el("div", { class: "table-wrap" }, el("table", { class: "side" }, el("thead", {}, head), el("tbody", {}, ...rows))));
+}
+async function loadParticipants() {
+  const { data, error } = await db.rpc("admin_pilot_list");
+  if (error) return say(errMsg(error), true);
+  adm.list = data || [];
+  renderParticipants();
+}
+
+const pct = (a, b) => (b ? Math.round((100 * a) / b) + "%" : "–");
+const money = (v) => "$" + Number(v || 0).toFixed(2);
+function renderMetrics() {
+  const m = adm.metrics;
+  if (!m) return;
+  const x = m.totals || {};
+  const tiles = [
+    [(x.joined ?? 0) + " / " + (x.invited ?? 0), "metJoined"],
+    [x.active_7d, "metActive7"], [x.returning_users, "metReturning"],
+    [x.chats, "metChats"], [x.messages, "metMessages"], [(x.gaze_messages ?? 0) + " · " + (x.voice_messages ?? 0), "metGazeVoice"],
+    [pct(x.thumbs_up, (x.thumbs_up || 0) + (x.thumbs_down || 0)) + " (" + ((x.thumbs_up || 0) + (x.thumbs_down || 0)) + ")", "metHelpful"],
+    [x.avg_helpfulness == null ? "–" : Number(x.avg_helpfulness).toFixed(1), "metAvgHelp"],
+    [x.minutes_saved, "metMinutes"],
+    [(x.decisions ?? 0) + " (" + (x.approved ?? 0) + ")", "metDecisions"], [x.real_actions, "metRealActions"],
+    [x.briefs, "metBriefs"], [x.travel_alerts, "metAlerts"], [x.compare_searches, "metCompare"],
+    [(x.calendar_users ?? 0) + " · " + (x.telegram_users ?? 0), "metConnected"], [money(x.cost_usd), "metCost"],
+  ];
+  $("met-tiles").replaceChildren(...tiles.map(([v, k]) => el("div", { class: "tile" }, el("b", { text: String(v ?? 0) }), el("span", { text: t(k) }))));
+  const cols = ["metWeekOf", "metActive", "metColChats", "metColMsgs", "metRated", "metAvg", "metColMin", "metColCost"];
+  const head = el("tr", {}, ...cols.map((k) => el("th", { scope: "col", text: t(k) })));
+  const rows = (m.weeks || []).map((w) => el("tr", {},
+    el("th", { scope: "row", text: fmtDay(w.ws + "T12:00:00") }),
+    el("td", { text: String(w.active_users) }), el("td", { text: String(w.chats) }), el("td", { text: String(w.messages) }),
+    el("td", { text: pct(w.thumbs_up, w.thumbs_up + w.thumbs_down) }),
+    el("td", { text: w.avg_helpfulness == null ? "–" : Number(w.avg_helpfulness).toFixed(1) }),
+    el("td", { text: String(w.minutes_saved) }), el("td", { text: money(w.cost_usd) })));
+  $("met-weeks").replaceChildren(el("thead", {}, head), el("tbody", {}, ...rows));
+  $("met-note").textContent = t("metNote")(x.population ?? 0, !!m.include_admins, fmtTime(x.generated_at));
+}
+async function loadMetrics() {
+  const { data, error } = await db.rpc("admin_pilot_metrics", { p_weeks: 6, p_include_admins: $("met-admins").checked });
+  if (error) return say(errMsg(error), true);
+  adm.metrics = data;
+  renderMetrics();
+}
+$("met-admins").addEventListener("change", loadMetrics);
+$("met-refresh").addEventListener("click", () => busy([$("met-refresh")], async () => { await Promise.all([loadParticipants(), loadMetrics()]); }));
+$("checkin-preview-btn").addEventListener("click", () => {
+  showView("home");
+  showCheckin(true, true);
+  $("checkin-h").focus();
+});
+
+function pilotSignedIn(session) {
+  $("pw-user").value = session.user.email || "";
+  checkAdmin();
+  loadCheckin();
+  if (ARRIVED_BY_INVITE && !localStorage.getItem("kifaa-welcome-done")) {
+    $("welcome").classList.remove("hidden");
+    $("welcome-h").focus();
+  }
+}
+function pilotSignedOut() {
+  isAdmin = false;
+  Object.assign(adm, { list: null, metrics: null, removing: null });
+  $("part-list").replaceChildren(); $("met-tiles").replaceChildren(); $("met-weeks").replaceChildren();
+  $("inv-result").classList.add("hidden"); $("inv-result").replaceChildren();
+  showCheckin(false);
+  $("welcome").classList.add("hidden");
+  $("pw-user").value = "";
+  renderView();
+}
+function pilotRelabel() {
+  if (!$("checkin").classList.contains("hidden")) renderCheckinButtons();
+  if (adm.list) renderParticipants();
+  if (adm.metrics) renderMetrics();
+}
+window.pilotReady = true;
 
 initVoice();
 applyLang();
