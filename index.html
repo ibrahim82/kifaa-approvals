@@ -76,6 +76,9 @@
   #status { min-height: 1.5em; margin: 0 0 .75rem; font-weight: 600; }
   #status:empty { margin: 0; min-height: 0; }
   #status.error { color: var(--bad); }
+  .inline-status { margin: .6rem 0 0; font-weight: 600; }
+  .inline-status:empty { display: none; }
+  .inline-status.error { color: var(--bad); }
 
   /* Greeting */
   .greeting { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1.5rem; margin: .25rem 0 1rem; }
@@ -370,6 +373,7 @@
             <button id="signup" type="button" data-t="createAccount"></button>
             <button id="forgot" type="button" data-t="forgotPw"></button>
           </div>
+          <p id="auth-status" class="inline-status" role="status" aria-live="polite"></p>
           <p class="hint" data-t="authHelp"></p>
         </form>
       </div>
@@ -1176,6 +1180,12 @@ const T = {
     demoReset: "Reset demo", demoBack: "Back to the start", demoResetDone: "Demo reset. The sample requests are back.",
     demoUndoText: "Decision recorded in the demo audit log. Changed your mind?",
     demoUndo: "Undo that decision", demoUndone: "Undone. The request is waiting again.",
+    demoUndoneMem: "Undone. The memory is waiting for your review again.",
+    demoDenyQ: "Deny this request? Nothing will be shared, and you can undo for one minute.",
+    demoDenyYes: "Yes, deny it",
+    demoMemDeleteQ: (label) => "Delete this memory — " + label + "? KIFAA will not remember it. You can undo for one minute.",
+    demoMemDeleteYes: "Yes, delete this memory",
+    demoEditConfirmQ: "Approve exactly this narrower version? In the demo it is only recorded — nothing is sent or shared.",
     demoReqTitle: "Waiting for your approval",
     demoMemTitle: "Memories KIFAA proposes",
     demoMemHelp: "KIFAA never assumes: confirm, edit or delete what it would remember.",
@@ -1206,7 +1216,7 @@ const T = {
              all_messages: "All your messages", location_history: "Your full location history",
              contacts: "All your contacts", photos: "Your photos", calendar_all: "Your whole calendar" },
     recipient: { you: "Only you", sara: "Sara (your daughter)", familycare: "FamilyCare Plus app" },
-    auditType: { demo_started: "Demo started with sample data", approved: "Approved", approved_narrowed: "Approved, narrowed",
+    auditType: { demo_started: "Demo started with sample data", demo_reset: "Demo reset to sample data", approved: "Approved", approved_narrowed: "Approved, narrowed",
                  denied: "Denied", revoked: "Approval withdrawn", undo: "Decision undone",
                  memory_keep: "Memory kept", memory_edit: "Memory edited and kept", memory_delete: "Memory deleted" },
   },
@@ -1503,6 +1513,12 @@ const T = {
     demoReset: "إعادة ضبط العرض", demoBack: "عودة إلى البداية", demoResetDone: "أُعيد ضبط العرض. عادت الطلبات التجريبية.",
     demoUndoText: "سُجّل القرار في سجلّ العرض. غيّرت رأيك؟",
     demoUndo: "التراجع عن هذا القرار", demoUndone: "تم التراجع. الطلب بانتظارك مجددًا.",
+    demoUndoneMem: "تم التراجع. الذكرى بانتظار مراجعتك مجددًا.",
+    demoDenyQ: "هل ترفض هذا الطلب؟ لن يُشارك شيء، ويمكنك التراجع لمدة دقيقة.",
+    demoDenyYes: "نعم، ارفضه",
+    demoMemDeleteQ: (label) => "هل تحذف هذه الذكرى — " + label + "؟ لن يتذكرها كفاءة. يمكنك التراجع لمدة دقيقة.",
+    demoMemDeleteYes: "نعم، احذف هذه الذكرى",
+    demoEditConfirmQ: "هل توافق على هذه النسخة الأضيق بالضبط؟ في العرض يُسجَّل فقط — لن يُرسل أو يُشارك شيء.",
     demoReqTitle: "بانتظار موافقتك",
     demoMemTitle: "ذكريات يقترحها كفاءة",
     demoMemHelp: "كفاءة لا يفترض أبدًا: أكّد أو عدّل أو احذف ما سيتذكره.",
@@ -1533,7 +1549,7 @@ const T = {
              all_messages: "كل رسائلك", location_history: "سجلّ موقعك الكامل",
              contacts: "كل جهات اتصالك", photos: "صورك", calendar_all: "تقويمك كله" },
     recipient: { you: "أنت فقط", sara: "سارة (ابنتك)", familycare: "تطبيق FamilyCare Plus" },
-    auditType: { demo_started: "بدأ العرض ببيانات تجريبية", approved: "وافقت", approved_narrowed: "وافقت بعد التضييق",
+    auditType: { demo_started: "بدأ العرض ببيانات تجريبية", demo_reset: "أُعيد ضبط العرض إلى البيانات التجريبية", approved: "وافقت", approved_narrowed: "وافقت بعد التضييق",
                  denied: "رفضت", revoked: "سُحبت الموافقة", undo: "تُراجع عن القرار",
                  memory_keep: "احتُفظ بذكرى", memory_edit: "عُدّلت ذكرى واحتُفظ بها", memory_delete: "حُذفت ذكرى" },
   },
@@ -1560,6 +1576,10 @@ function applyLang() {
   if (window.demoReady) renderDemo();
   const pn = $("prefs-note");
   if (pn && pn.dataset.key) pn.textContent = t(pn.dataset.key);
+  if (lastSay.key) say(t(lastSay.key), lastSay.isError, lastSay.key);
+  document.querySelectorAll("[data-status-key]").forEach((n) => {
+    if (n.id !== "auth-status") n.textContent = t(n.dataset.statusKey);
+  });
 }
 
 // ---------- Helpers (all user and agent text is set with textContent, never as HTML) ----------
@@ -1576,29 +1596,38 @@ function el(tag, props = {}, ...kids) {
 }
 function fmtTime(iso) {
   if (!iso) return "";
-  return new Intl.DateTimeFormat(lang === "ar" ? "ar" : "en-GB", {
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar-EG-u-nu-arab" : "en-GB", {
     weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short",
   }).format(new Date(iso));
 }
-function say(msg, isError = false) {
+let lastSay = { msg: "", isError: false, key: null };
+function say(msg, isError = false, key = null) {
+  lastSay = { msg, isError, key };
   const s = $("status");
   s.textContent = msg;
   s.className = isError ? "error" : "";
+  const inline = $("auth-status");
+  if (inline) {
+    inline.textContent = msg;
+    inline.className = "inline-status" + (isError ? " error" : "");
+    if (key) inline.dataset.statusKey = key; else delete inline.dataset.statusKey;
+  }
 }
 // After an action re-renders a list, focus would fall back to the page body; put it on the section heading.
 function focusSection(id) { const h = $(id); if (h) h.focus({ preventScroll: false }); }
-function errMsg(e) {
+function errKey(e) {
   const raw = String((e && (e.message || e.error_description)) || e || "");
   if (raw) console.error("KIFAA:", raw);
   const m = raw.toLowerCase();
-  if (/invalid login|invalid credentials/.test(m)) return t("errInvalidLogin");
-  if (/already registered|already exists|user already/.test(m)) return t("errEmailTaken");
-  if (/email not confirmed|not confirmed/.test(m)) return t("errNotConfirmed");
-  if (/rate limit|too many|over_email_send_rate_limit/.test(m)) return t("errRate");
-  if (/password/.test(m) && /weak|short|least|characters|pwned/.test(m)) return t("errWeakPw");
-  if (/invalid format|unable to validate|invalid email/.test(m)) return t("badEmail");
-  return t("errGeneric");
+  if (/invalid login|invalid credentials/.test(m)) return "errInvalidLogin";
+  if (/already registered|already exists|user already/.test(m)) return "errEmailTaken";
+  if (/email not confirmed|not confirmed/.test(m)) return "errNotConfirmed";
+  if (/rate limit|too many|over_email_send_rate_limit/.test(m)) return "errRate";
+  if (/password/.test(m) && /weak|short|least|characters|pwned/.test(m)) return "errWeakPw";
+  if (/invalid format|unable to validate|invalid email/.test(m)) return "badEmail";
+  return "errGeneric";
 }
+function errMsg(e) { return t(errKey(e)); }
 const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const strongPw = (v) => v.length >= 10 && /[a-z]/.test(v) && /[A-Z]/.test(v) && /[0-9]/.test(v) && /[^A-Za-z0-9]/.test(v);
 function paramValue(v) { return typeof v === "string" ? v : JSON.stringify(v, null, 2); }
@@ -1842,7 +1871,7 @@ function renderHello() {
   $("hello").textContent = profileName ? g + "، ".replace("، ", lang === "ar" ? "، " : ", ") + profileName : g;
 }
 function fmtClock(iso, tz) {
-  return new Intl.DateTimeFormat(lang === "ar" ? "ar" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: tz }).format(new Date(iso));
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar-EG-u-nu-arab" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: tz }).format(new Date(iso));
 }
 async function loadToday() {
   const [today, prof] = await Promise.all([db.rpc("get_today"), db.from("profiles").select("display_name").maybeSingle()]);
@@ -1851,7 +1880,7 @@ async function loadToday() {
   if (today.error || !today.data) return;
   const d = today.data, tz = d.timezone || undefined;
   try {
-    $("today-date").textContent = new Intl.DateTimeFormat(lang === "ar" ? "ar" : "en-GB",
+    $("today-date").textContent = new Intl.DateTimeFormat(lang === "ar" ? "ar-EG-u-nu-arab" : "en-GB",
       { weekday: "long", day: "numeric", month: "long", timeZone: tz }).format(new Date());
   } catch { $("today-date").textContent = d.date || ""; }
   const now = Date.now();
@@ -2735,39 +2764,39 @@ async function showFor(session) {
 $("pw-form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const email = $("email").value.trim(), password = $("password").value;
-  if (!email) return say(t("needEmail"), true);
-  if (!validEmail(email)) return say(t("badEmail"), true);
+  if (!email) return say(t("needEmail"), true, "needEmail");
+  if (!validEmail(email)) return say(t("badEmail"), true, "badEmail");
   if (!password) return $("magic").click();
   const { error } = await db.auth.signInWithPassword({ email, password });
   $("password").value = "";
-  if (error) say(errMsg(error), true);
+  if (error) say(errMsg(error), true, errKey(error));
 });
 $("magic").addEventListener("click", async () => {
   const email = $("email").value.trim();
-  if (!email) return say(t("needEmail"), true);
-  if (!validEmail(email)) return say(t("badEmail"), true);
+  if (!email) return say(t("needEmail"), true, "needEmail");
+  if (!validEmail(email)) return say(t("badEmail"), true, "badEmail");
   const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.href.split("#")[0] } });
-  say(error ? errMsg(error) : t("linkSent"), !!error);
+  say(error ? errMsg(error) : t("linkSent"), !!error, error ? errKey(error) : "linkSent");
 });
 $("signup").addEventListener("click", async () => {
   const email = $("email").value.trim(), password = $("password").value;
-  if (!email) return say(t("needEmail"), true);
-  if (!validEmail(email)) return say(t("badEmail"), true);
-  if (!strongPw(password)) return say(t("needPassword"), true);
+  if (!email) return say(t("needEmail"), true, "needEmail");
+  if (!validEmail(email)) return say(t("badEmail"), true, "badEmail");
+  if (!strongPw(password)) return say(t("needPassword"), true, "needPassword");
   const { data, error } = await db.auth.signUp({ email, password,
     options: { emailRedirectTo: location.href.split("#")[0] } });
   $("password").value = "";
-  if (error) return say(errMsg(error), true);
+  if (error) return say(errMsg(error), true, errKey(error));
   // With email confirmation on, signUp returns no session until the link is pressed.
-  say(data && data.session ? t("signupDone") : t("signupSent"));
+  say(data && data.session ? t("signupDone") : t("signupSent"), false, data && data.session ? "signupDone" : "signupSent");
 });
 $("forgot").addEventListener("click", async () => {
   const email = $("email").value.trim();
-  if (!email) return say(t("needEmail"), true);
-  if (!validEmail(email)) return say(t("badEmail"), true);
+  if (!email) return say(t("needEmail"), true, "needEmail");
+  if (!validEmail(email)) return say(t("badEmail"), true, "badEmail");
   const { error } = await db.auth.resetPasswordForEmail(email,
     { redirectTo: location.href.split("#")[0] });
-  say(error ? errMsg(error) : t("resetSent"), !!error);
+  say(error ? errMsg(error) : t("resetSent"), !!error, error ? errKey(error) : "resetSent");
 });
 $("signout").addEventListener("click", async () => { await db.auth.signOut(); say(""); });
 $("refresh").addEventListener("click", () => busy([$("refresh")], loadAll));
@@ -3171,7 +3200,7 @@ async function checkAdmin() {
   if (view === "admin" && isAdmin) adminEnter();
 }
 function adminEnter() { loadParticipants(); loadMetrics(); loadJudgeAdmin(); }
-const fmtDay = (iso) => iso ? new Intl.DateTimeFormat(lang === "ar" ? "ar" : "en-GB", { day: "numeric", month: "short" }).format(new Date(iso)) : "";
+const fmtDay = (iso) => iso ? new Intl.DateTimeFormat(lang === "ar" ? "ar-EG-u-nu-arab" : "en-GB", { day: "numeric", month: "short" }).format(new Date(iso)) : "";
 
 function showLink(email, link, noteKey) {
   const box = $("inv-result");
@@ -3421,7 +3450,7 @@ window.pilotReady = true;
 // Everything here is sample data on this page: approving records a demo
 // decision in the audit log and sends, books, pays and shares nothing.
 let demoState = null;
-let demoEditing = null, demoConfirming = null, demoMemEditing = null, demoUndoTimer = null;
+let demoEditing = null, demoConfirming = null, demoMemEditing = null, demoMemConfirming = null, demoUndoTimer = null;
 
 function enterDemo() {
   if (!demoState) demoState = KifaaDemo.seed();
@@ -3433,15 +3462,30 @@ function demoExpiryText(r) {
   if (r.expiry === "7d") return t("exp7d") + (r.expiresAt ? " · " + t("demoExpiresOn")(fmtTime(r.expiresAt)) : "");
   return t("expUntil");
 }
-function demoAfter(msgKey) {
+function demoAfter(msgKey, cardId) {
+  const y = window.scrollY;
   renderDemo();
-  say(t(msgKey));
-  focusSection("demo-h");
+  say(t(msgKey), false, msgKey);
+  const card = cardId && document.querySelector('[data-demo-card="' + cardId + '"]');
+  if (card) {
+    const note = el("p", { class: "inline-status", role: "status", "aria-live": "polite",
+      text: t(msgKey) });
+    note.dataset.statusKey = msgKey;
+    card.append(note);
+    const head = card.querySelector("[tabindex]");
+    if (head) head.focus({ preventScroll: true });
+  }
+  window.scrollTo(0, y); // deciding never throws you back to the top
+}
+function demoFocusCard(cardId) {
+  const card = document.querySelector('[data-demo-card="' + cardId + '"]');
+  const head = card && card.querySelector("[tabindex]");
+  if (head) head.focus({ preventScroll: true });
 }
 function demoRequestCard(r) {
   const hid = "demo-req-" + r.id;
-  const card = el("article", { class: "card", "aria-labelledby": hid },
-    el("h3", { id: hid, text: r.title[lang] || r.title.en }),
+  const card = el("article", { class: "card", "aria-labelledby": hid, "data-demo-card": r.id },
+    el("h3", { id: hid, tabindex: "-1", text: r.title[lang] || r.title.en }),
     el("p", { text: r.detail[lang] || r.detail.en, style: "margin:.2rem 0" }),
     el("p", { class: "meta" },
       el("span", { class: "tag " + r.risk.level, text: t("risk") + ": " + (t("lvl")[r.risk.level] || r.risk.level) }),
@@ -3463,25 +3507,43 @@ function demoRequestCard(r) {
       const revoke = el("button", { class: "danger", type: "button", text: t("revoke"), "aria-describedby": hid });
       revoke.addEventListener("click", () => {
         const out = KifaaDemo.revoke(demoState, r.id);
-        if (out.ok) demoAfter("demoRevoked");
+        if (out.ok) demoAfter("demoRevoked", r.id);
       });
       card.append(el("div", { class: "row" }, revoke));
     }
     return card;
   }
-  if (demoConfirming === r.id) {
-    // Second step, like the real app: confirm the exact request shown above.
-    const q = t(r.risk.flagged ? "demoConfirmRiskQ" : "demoConfirmQ");
-    const yes = el("button", { class: "primary", type: "button", text: t("confirmApprove") });
+  if (demoConfirming && demoConfirming.id === r.id) {
+    // Second step, like the real app: confirm the exact decision shown.
+    const c = demoConfirming;
+    const q = c.action === "deny" ? t("demoDenyQ")
+      : c.risk && c.risk.flagged ? t("demoConfirmRiskQ")
+      : c.action === "edit" && c.narrowed ? t("demoEditConfirmQ") : t("demoConfirmQ");
+    const yes = el("button", { class: c.action === "deny" ? "danger" : "primary", type: "button",
+      text: c.action === "deny" ? t("demoDenyYes") : t("confirmApprove") });
     const no = el("button", { type: "button", text: t("cancel") });
     const box = el("div", { class: "confirm-box", role: "group", "aria-label": q },
-      el("p", { text: q, style: "margin:0" }), el("div", { class: "row" }, yes, no));
-    no.addEventListener("click", () => { demoConfirming = null; renderDemo(); });
+      el("p", { text: q, style: "margin:0" }));
+    if (c.action === "edit") {
+      // The exact candidate scope being confirmed, not the original ask.
+      box.append(
+        el("p", { class: "meta", style: "margin-bottom:0", text: t("demoScope") + ":" }),
+        el("ul", { class: "scope-list" }, ...c.scopes.map((sc) => el("li", { text: demoScopeName(sc) }))),
+        el("p", { class: "meta", text: t("demoRecipient") + ": " + (t("recipient")[c.recipient] || c.recipient) +
+          " · " + t("demoExpiry") + ": " + demoExpiryText({ expiry: c.expiry }) }));
+    }
+    box.append(el("div", { class: "row" }, yes, no));
+    no.addEventListener("click", () => { demoConfirming = null; renderDemo(); demoFocusCard(r.id); });
     box.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.preventDefault(); no.click(); } });
     yes.addEventListener("click", () => {
-      const out = KifaaDemo.decide(demoState, r.id, "approve", { confirmRisk: r.risk.flagged });
+      const out = c.action === "deny" ? KifaaDemo.decide(demoState, r.id, "deny")
+        : c.action === "edit" ? KifaaDemo.decide(demoState, r.id, "edit",
+            { scopes: c.scopes, expiry: c.expiry, recipient: c.recipient, confirmRisk: true })
+        : KifaaDemo.decide(demoState, r.id, "approve", { confirmRisk: r.risk.flagged });
       demoConfirming = null;
-      if (out.ok) demoAfter("demoApproved"); else renderDemo();
+      if (out.ok) demoAfter(c.action === "deny" ? "demoDenied"
+        : c.action === "edit" && out.narrowed ? "demoNarrowedOk" : "demoApproved", r.id);
+      else renderDemo();
     });
     card.append(box);
     setTimeout(() => yes.focus(), 0);
@@ -3515,28 +3577,28 @@ function demoRequestCard(r) {
     }
     const go = el("button", { class: "primary", type: "submit", text: t("demoApproveNarrowed") });
     const no = el("button", { type: "button", text: t("cancel") });
-    no.addEventListener("click", () => { demoEditing = null; renderDemo(); });
+    no.addEventListener("click", () => { demoEditing = null; renderDemo(); demoFocusCard(r.id); });
     form.append(el("div", { class: "row" }, go, no));
-    form.addEventListener("change", () => { delete form.dataset.riskOk; });
     form.addEventListener("submit", (ev) => {
       ev.preventDefault();
       const scopes = [...form.querySelectorAll('input[name="demo-scope-' + r.id + '"]:checked')].map((n) => n.value);
-      if (!scopes.length) return say(t("demoEditEmpty"), true);
-      const expiry = form.querySelector('input[name="demo-exp-' + r.id + '"]:checked').value;
-      // Narrowing that is still flagged goes through the same risk confirmation.
-      const risk = KifaaDemo.classifyRisk({ scopes, expiry });
-      if (risk.flagged && form.dataset.riskOk !== "1") {
-        form.dataset.riskOk = "1";
-        form.append(el("div", { class: "flag-box", role: "alert" },
-          el("p", {}, el("b", { text: t("demoFlagTitle") })),
-          el("p", { text: t("demoConfirmRiskQ") })));
-        go.focus();
+      if (!scopes.length) {
+        say(t("demoEditEmpty"), true, "demoEditEmpty");
+        let note = form.querySelector(".inline-status");
+        if (!note) { note = el("p", { class: "inline-status error", role: "status", "aria-live": "polite" }); form.append(note); }
+        note.textContent = t("demoEditEmpty"); note.dataset.statusKey = "demoEditEmpty";
         return;
       }
-      const out = KifaaDemo.decide(demoState, r.id, "edit",
-        { scopes, expiry, recipient: (form.querySelector('input[name="demo-recip-' + r.id + '"]:checked') || {}).value || r.recipient, confirmRisk: risk.flagged });
+      const expiry = form.querySelector('input[name="demo-exp-' + r.id + '"]:checked').value;
+      const recipient = (form.querySelector('input[name="demo-recip-' + r.id + '"]:checked') || {}).value || r.recipient;
+      const plan = KifaaDemo.planEdit(demoState, r.id, { scopes, expiry, recipient });
+      if (!plan.ok) return renderDemo();
+      // Same two-step exact-scope confirmation as a plain Approve.
+      demoConfirming = { id: r.id, action: "edit", scopes: plan.candidate.scopes,
+        expiry: plan.candidate.expiry, recipient: plan.candidate.recipient,
+        narrowed: plan.narrowed, risk: plan.risk };
       demoEditing = null;
-      if (out.ok) demoAfter("demoNarrowedOk"); else renderDemo();
+      renderDemo();
     });
     card.append(form);
     setTimeout(() => { const f = form.querySelector("input"); if (f) f.focus(); }, 0);
@@ -3545,20 +3607,17 @@ function demoRequestCard(r) {
   const approve = el("button", { class: "primary", type: "button", text: t("approve"), "aria-describedby": hid });
   const edit = el("button", { type: "button", text: t("demoEdit"), "aria-describedby": hid });
   const deny = el("button", { class: "danger", type: "button", text: t("deny"), "aria-describedby": hid });
-  approve.addEventListener("click", () => { demoConfirming = r.id; demoEditing = null; renderDemo(); });
+  approve.addEventListener("click", () => { demoConfirming = { id: r.id, action: "approve" }; demoEditing = null; renderDemo(); });
   edit.addEventListener("click", () => { demoEditing = r.id; demoConfirming = null; renderDemo(); });
-  deny.addEventListener("click", () => {
-    const out = KifaaDemo.decide(demoState, r.id, "deny");
-    if (out.ok) demoAfter("demoDenied");
-  });
+  deny.addEventListener("click", () => { demoConfirming = { id: r.id, action: "deny" }; demoEditing = null; renderDemo(); });
   card.append(el("div", { class: "row" }, approve, edit, deny));
   return card;
 }
 function demoMemoryCard(m) {
   const mid = "demo-mem-" + m.id;
   const shown = m.editedText || m.text[lang] || m.text.en;
-  const card = el("article", { class: "card", "aria-labelledby": mid },
-    el("p", { id: mid, text: shown, style: "margin:0 0 4px" }),
+  const card = el("article", { class: "card", "aria-labelledby": mid, "data-demo-card": m.id },
+    el("p", { id: mid, tabindex: "-1", text: shown, style: "margin:0 0 4px" }),
     el("p", { class: "meta", text: (t("cat")[m.category] || m.category) }));
   if (m.status !== "pending") {
     card.append(el("p", { class: "meta", text: t("demoDecided") }));
@@ -3570,21 +3629,45 @@ function demoMemoryCard(m) {
     const no = el("button", { type: "button", text: t("cancel") });
     no.addEventListener("click", () => { demoMemEditing = null; renderDemo(); });
     save.addEventListener("click", () => {
-      if (!input.value.trim()) return say(t("demoMemEmpty"), true);
+      if (!input.value.trim()) {
+        say(t("demoMemEmpty"), true, "demoMemEmpty");
+        let note = card.querySelector(".inline-status");
+        if (!note) { note = el("p", { class: "inline-status error", role: "status", "aria-live": "polite" }); card.append(note); }
+        note.textContent = t("demoMemEmpty"); note.dataset.statusKey = "demoMemEmpty";
+        return;
+      }
       const out = KifaaDemo.reviewMemory(demoState, m.id, "edit", { text: input.value });
       demoMemEditing = null;
-      if (out.ok) demoAfter("demoMemEdited"); else renderDemo();
+      if (out.ok) demoAfter("demoMemEdited", m.id); else renderDemo();
     });
     card.append(input, el("div", { class: "row" }, save, no));
     setTimeout(() => input.focus(), 0);
     return card;
   }
+  if (demoMemConfirming === m.id) {
+    const q = t("demoMemDeleteQ")(KifaaDemo.memoryDeleteLabel(m, lang));
+    const yes = el("button", { class: "danger", type: "button", text: t("demoMemDeleteYes") });
+    const no = el("button", { type: "button", text: t("cancel") });
+    const box = el("div", { class: "confirm-box", role: "group", "aria-label": q },
+      el("p", { text: q, style: "margin:0" }), el("div", { class: "row" }, yes, no));
+    no.addEventListener("click", () => { demoMemConfirming = null; renderDemo(); demoFocusCard(m.id); });
+    box.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.preventDefault(); no.click(); } });
+    yes.addEventListener("click", () => {
+      demoMemConfirming = null;
+      if (KifaaDemo.reviewMemory(demoState, m.id, "delete").ok) demoAfter("demoMemDeleted", m.id);
+      else renderDemo();
+    });
+    card.append(box);
+    setTimeout(() => yes.focus(), 0);
+    return card;
+  }
   const keep = el("button", { class: "primary", type: "button", text: t("memKeep"), "aria-describedby": mid });
   const edit = el("button", { type: "button", text: t("memEdit"), "aria-describedby": mid });
-  const del = el("button", { class: "danger", type: "button", text: t("cmpDelete"), "aria-describedby": mid });
-  keep.addEventListener("click", () => { if (KifaaDemo.reviewMemory(demoState, m.id, "keep").ok) demoAfter("demoMemKept"); });
-  edit.addEventListener("click", () => { demoMemEditing = m.id; renderDemo(); });
-  del.addEventListener("click", () => { if (KifaaDemo.reviewMemory(demoState, m.id, "delete").ok) demoAfter("demoMemDeleted"); });
+  const delLabel = KifaaDemo.memoryDeleteLabel(m, lang);
+  const del = el("button", { class: "danger", type: "button", text: delLabel, "aria-label": delLabel });
+  keep.addEventListener("click", () => { if (KifaaDemo.reviewMemory(demoState, m.id, "keep").ok) demoAfter("demoMemKept", m.id); });
+  edit.addEventListener("click", () => { demoMemEditing = m.id; demoMemConfirming = null; renderDemo(); });
+  del.addEventListener("click", () => { demoMemConfirming = m.id; demoMemEditing = null; renderDemo(); });
   card.append(el("div", { class: "row" }, keep, edit, del));
   return card;
 }
@@ -3613,13 +3696,14 @@ $("demo-cta").addEventListener("click", () => showView("demo"));
 $("demo-cta-2").addEventListener("click", () => showView("demo"));
 $("demo-back").addEventListener("click", () => showView("home"));
 $("demo-reset").addEventListener("click", () => {
-  demoState = KifaaDemo.seed();
-  demoEditing = demoConfirming = demoMemEditing = null;
+  demoState = KifaaDemo.reset();
+  demoEditing = demoConfirming = demoMemEditing = demoMemConfirming = null;
   demoAfter("demoResetDone");
 });
 $("demo-undo-btn").addEventListener("click", () => {
   const out = KifaaDemo.undo(demoState);
-  if (out.ok) demoAfter("demoUndone"); else renderDemo();
+  if (out.ok) demoAfter(out.kind === "memory" ? "demoUndoneMem" : "demoUndone", out.id);
+  else renderDemo();
 });
 window.demoReady = true;
 if (view === "demo") enterDemo();
