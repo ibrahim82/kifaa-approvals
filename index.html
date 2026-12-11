@@ -244,6 +244,44 @@
   html[lang="ar"] .tier-price { font-family: var(--display-ar); }
   .cta-row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; align-items: center; }
   button.cta { font-size: 1.12rem; padding: .7rem 1.4rem; border-radius: 12px; }
+  /* Telegram road-watch + gaze sections */
+  .journey { list-style: none; margin: 1rem 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: stretch; }
+  .journey li { flex: 1 1 9.5rem; position: relative; padding: .7rem .8rem; border: 1px solid var(--line);
+    border-radius: var(--radius); background: var(--bg); }
+  .journey li b { display: block; margin-bottom: .15rem; }
+  .journey li span { color: var(--muted); font-size: .92rem; }
+  .journey li:not(:last-child)::after { content: "\2192"; position: absolute; inset-inline-end: -.62rem; top: 50%;
+    transform: translateY(-50%); z-index: 1; width: 1.25rem; height: 1.25rem; display: grid; place-items: center;
+    border-radius: 50%; background: var(--gold-soft); border: 1px solid var(--gold); color: var(--ink); font-size: .8rem; }
+  html[dir="rtl"] .journey li:not(:last-child)::after { content: "\2190"; }
+  .tg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .8rem; margin-top: .8rem; }
+  .tg-card { border: 1px solid var(--line); border-inline-start: 4px solid var(--accent); border-radius: var(--radius);
+    background: var(--accent-soft); padding: .8rem .9rem; }
+  .tg-card .tg-from { display: flex; justify-content: space-between; gap: .5rem; font-weight: 700; font-size: .88rem; }
+  .tg-card .tg-from time { color: var(--muted); font-weight: 400; }
+  .tg-card p { margin: .35rem 0 0; }
+  .tg-card .tg-big { font-family: var(--display); font-size: 1.25rem; font-weight: 700; }
+  html[lang="ar"] .tg-card .tg-big { font-family: var(--display-ar); }
+  .live-badge { display: inline-block; padding: .15rem .7rem; border-radius: 99px; border: 1px solid var(--green);
+    color: var(--green); font-weight: 700; font-size: .88rem; }
+  .diff-line { font-family: var(--display); font-size: 1.35rem; line-height: 1.35; margin: 1rem 0 0; max-width: 46rem; }
+  html[lang="ar"] .diff-line { font-family: var(--display-ar); }
+  .gaze-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1.25rem; align-items: center; }
+  @media (max-width: 52rem) { .gaze-grid { grid-template-columns: minmax(0, 1fr); } }
+  html[data-size] .gaze-grid { grid-template-columns: minmax(0, 1fr); }
+  .gaze-visual { border: 1px dashed var(--gold); border-radius: var(--radius); background: var(--bg);
+    padding: 1rem; display: grid; justify-items: center; gap: .6rem; text-align: center; }
+  .gaze-visual svg { max-width: 100%; height: auto; }
+  .mock-approve { position: relative; display: inline-grid; place-items: center; min-width: 11rem; min-height: 3.4rem;
+    padding: .6rem 1.4rem; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  .mock-approve::before { content: ""; position: absolute; inset: -.55rem; border-radius: 18px;
+    background: conic-gradient(var(--gold) 0 72%, transparent 72% 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude; padding: .28rem; }
+  .mock-deny { display: inline-grid; place-items: center; min-width: 11rem; min-height: 3.4rem; padding: .6rem 1.4rem;
+    border-radius: 12px; border: 2px solid var(--bad); color: var(--bad); font-weight: 700; background: var(--card); }
+  html.hc .tg-card, html.hc .journey li, html.hc .gaze-visual { border-width: 2px; }
+
   .demo-grid { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1.25rem; align-items: start; }
   @media (max-width: 60rem) { .demo-grid { grid-template-columns: minmax(0, 1fr); } }
   .undo-box { margin-top: .75rem; padding: .75rem; border: 2px solid var(--accent); border-radius: 10px; background: var(--accent-soft); }
@@ -416,6 +454,67 @@
               </tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="road-h">
+        <h2 id="road-h" data-t="roadTitle"></h2>
+        <p><span class="live-badge" data-t="roadLive"></span></p>
+        <p data-t="roadText" style="max-width:48rem"></p>
+        <ol class="journey">
+          <li><b data-t="j1T"></b><span data-t="j1"></span></li>
+          <li><b data-t="j2T"></b><span data-t="j2"></span></li>
+          <li><b data-t="j3T"></b><span data-t="j3"></span></li>
+          <li><b data-t="j4T"></b><span data-t="j4"></span></li>
+          <li><b data-t="j5T"></b><span data-t="j5"></span></li>
+        </ol>
+        <div class="tg-grid">
+          <article class="tg-card">
+            <p class="tg-from"><span data-t="tgFrom"></span><time>7:10</time></p>
+            <p class="tg-big" data-t="tg1Big"></p>
+            <p data-t="tg1"></p>
+          </article>
+          <article class="tg-card">
+            <p class="tg-from"><span data-t="tgFrom"></span><time>7:25</time></p>
+            <p class="tg-big" data-t="tg2Big"></p>
+            <p data-t="tg2"></p>
+          </article>
+          <article class="tg-card">
+            <p class="tg-from"><span data-t="tgFrom"></span><time>7:31</time></p>
+            <p class="tg-big" data-t="tg3Big"></p>
+            <p data-t="tg3"></p>
+          </article>
+          <article class="tg-card">
+            <p class="tg-from"><span data-t="tgFrom"></span><time>7:00</time></p>
+            <p class="tg-big" data-t="tg4Big"></p>
+            <p data-t="tg4"></p>
+          </article>
+        </div>
+        <p class="hint" data-t="tgNote"></p>
+        <p class="diff-line" data-t="diffLine"></p>
+      </section>
+      <section class="panel" aria-labelledby="gaze-h">
+        <h2 id="gaze-h" data-t="gazeTitle"></h2>
+        <p data-t="gazeText" style="max-width:48rem"></p>
+        <div class="gaze-grid">
+          <div class="gaze-visual" aria-hidden="true">
+            <svg width="240" height="86" viewBox="0 0 240 86" focusable="false">
+              <path d="M18 43 Q60 6 120 43 Q180 80 222 43 Q180 6 120 43 Q60 80 18 43 Z" fill="none" stroke="var(--accent)" stroke-width="3"/>
+              <circle cx="120" cy="43" r="17" fill="none" stroke="var(--gold)" stroke-width="3"/>
+              <circle cx="120" cy="43" r="7" fill="var(--accent)"/>
+              <path d="M120 62 C120 74 120 78 120 84" fill="none" stroke="var(--gold)" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/>
+            </svg>
+            <span class="mock-approve" data-t="gazeApprove"></span>
+            <span class="mock-deny" data-t="gazeDeny"></span>
+            <span class="hint" style="margin:0" data-t="gazeCaption"></span>
+          </div>
+          <ul class="scope-list" style="margin:0">
+            <li data-t="gaze1"></li>
+            <li data-t="gaze2"></li>
+            <li data-t="gaze3"></li>
+            <li data-t="gaze4"></li>
+            <li data-t="gaze5"></li>
+          </ul>
         </div>
       </section>
       <section aria-labelledby="price-h">
@@ -1154,6 +1253,34 @@ const T = {
     famCare: "A care provider",
     famCareCan: "Only the specific items you approve, with an expiry you set.",
     famCareCant: "Anything else. Access ends when it expires or when you revoke it.",
+    roadTitle: "KIFAA watches the road",
+    roadLive: "Live today via Telegram (Muaqqib bot)",
+    roadText: "Approve a plan once, and KIFAA keeps watching the way there for you. About an hour before anything with a time and a place, a calm Telegram message tells you when to leave — based on the live drive to your destination, not a fixed guess.",
+    j1T: "You approve", j1: "The plan, and exactly what KIFAA may watch.",
+    j2T: "KIFAA watches traffic", j2: "The live drive to your destination.",
+    j3T: "Telegram leave-by ping", j3: "When to leave, to arrive calmly and early.",
+    j4T: "Plans change, it updates", j4: "Appointment moves? The leave-by moves too.",
+    j5T: "Cancelled, it stops", j5: "No nagging. Tracking ends with the plan.",
+    tgFrom: "Muaqqib \u00b7 Telegram",
+    tg1Big: "Leave by 7:40",
+    tg1: "Heavy traffic to Dubai Frame: 30 minutes, usually 21. Leave by 7:40 and you arrive 10 minutes early.",
+    tg2Big: "Leave by 7:55 now",
+    tg2: "Your appointment moved from 8:21 to 8:36, so your leave-by moved too: 7:40 \u2192 7:55. No need to rush.",
+    tg3Big: "Stopped tracking",
+    tg3: "That plan was cancelled, so KIFAA stopped watching the road for it. Nothing more will ping you.",
+    tg4Big: "Good morning",
+    tg4: "Your morning brief: today's plans in plain words, when to leave for each, and one gentle suggestion.",
+    tgNote: "Example messages, recreated here — the alerts and morning brief themselves are live today for connected accounts. Approving in the demo above is a simulation.",
+    diffLine: "Other apps remind you. KIFAA asks, watches, and updates you \u2014 and stops when plans change.",
+    gazeTitle: "Eyes, ears, hands \u2014 another way",
+    gazeText: "KIFAA is made first for older adults and people with disabilities — not as an afterthought. If touch is hard, if text is small, if typing is tiring, there is another way to say yes and no, and your answer still counts the same.",
+    gazeApprove: "Approve", gazeDeny: "Deny",
+    gazeCaption: "Look to choose. The gold ring fills while you look.",
+    gaze1: "Gaze control: look at a button and a ring fills to confirm — with a longer, calmer dwell on Approve and Deny, so an important choice is never an accident.",
+    gaze2: "Single-switch scanning: one switch steps through the choices; press once to pick. Big targets, no precision needed.",
+    gaze3: "Voice in Arabic dialects (UAE, Saudi, Egypt, Jordan) and English — speak to KIFAA, and let it read back to you.",
+    gaze4: "Extra-large text, high contrast and plain language, in full Arabic right-to-left or English — set once, remembered.",
+    gaze5: "Family and carers help only inside the boundaries you approve. Accessibility never means giving up control.",
     priceTitle: "Planned pricing",
     priceNote: "KIFAA is in pilot. These are planned pilot prices, not yet charged — the person using KIFAA is always the one in control, whoever pays.",
     tierPersonal: "Personal", tierPersonalPrice: "AED 29 / month",
@@ -1487,6 +1614,34 @@ const T = {
     famCare: "مقدّم رعاية",
     famCareCan: "فقط العناصر المحددة التي توافق عليها، بانتهاء تحدده أنت.",
     famCareCant: "أي شيء آخر. ينتهي الوصول عند انتهائه أو عند إلغائك له.",
+    roadTitle: "كفاءة يراقب الطريق عنك",
+    roadLive: "يعمل اليوم عبر تيليجرام (بوت مُعقِّب)",
+    roadText: "وافق على الخطة مرة واحدة، وسيواصل كفاءة مراقبة الطريق إليها عنك. قبل نحو ساعة من أي موعد له وقت ومكان، تصلك رسالة تيليجرام هادئة تخبرك متى تخرج — بناءً على زمن القيادة الحي إلى وجهتك، لا على تخمين ثابت.",
+    j1T: "أنت توافق", j1: "على الخطة، وعلى ما يجوز لكفاءة مراقبته بالضبط.",
+    j2T: "كفاءة يراقب الحركة", j2: "زمن القيادة الحي إلى وجهتك.",
+    j3T: "تنبيه وقت الخروج", j3: "متى تخرج لتصل بهدوء وقبل الموعد.",
+    j4T: "تتغير الخطة، فيتحدّث", j4: "تأجل الموعد؟ يتحرك وقت الخروج معه.",
+    j5T: "أُلغي، فيتوقف", j5: "لا إزعاج. تنتهي المتابعة مع الخطة.",
+    tgFrom: "مُعقِّب · تيليجرام",
+    tg1Big: "اخرج قبل ٧:٤٠",
+    tg1: "حركة كثيفة إلى برواز دبي: ٣٠ دقيقة، عادةً ٢١. اخرج قبل ٧:٤٠ وتصل قبل الموعد بـ١٠ دقائق.",
+    tg2Big: "اخرج قبل ٧:٥٥ الآن",
+    tg2: "انتقل موعدك من ٨:٢١ إلى ٨:٣٦، فتحرك وقت خروجك أيضًا: ٧:٤٠ ← ٧:٥٥. لا داعي للعجلة.",
+    tg3Big: "توقفت المتابعة",
+    tg3: "أُلغيت تلك الخطة، فتوقف كفاءة عن مراقبة الطريق لها. لن يصلك شيء آخر عنها.",
+    tg4Big: "صباح الخير",
+    tg4: "ملخص صباحك: خطط اليوم بكلمات بسيطة، ومتى تخرج لكل منها، واقتراح واحد لطيف.",
+    tgNote: "رسائل مثال أُعيد رسمها هنا — أما التنبيهات وملخص الصباح فيعملان فعليًا اليوم للحسابات المتصلة. والموافقة في العرض أعلاه محاكاة.",
+    diffLine: "التطبيقات الأخرى تذكّرك. أما كفاءة فيستأذنك، ويراقب عنك، ويحدّثك — ويتوقف عندما تتغير الخطط.",
+    gazeTitle: "عيون وآذان وأيدٍ — بطريقة أخرى",
+    gazeText: "صُنع كفاءة أولًا لكبار السن وللأشخاص ذوي الإعاقة — لا كإضافة لاحقة. إن كان اللمس صعبًا، أو النص صغيرًا، أو الكتابة متعبة، فهناك طريقة أخرى لتقول نعم ولا، ويبقى جوابك بنفس القيمة.",
+    gazeApprove: "موافقة", gazeDeny: "رفض",
+    gazeCaption: "انظر لتختار. تمتلئ الحلقة الذهبية وأنت تنظر.",
+    gaze1: "التحكم بالنظر: انظر إلى الزر فتمتلئ حلقة للتأكيد — مع انتظار أطول وأهدأ على زرّي الموافقة والرفض، حتى لا يكون الاختيار المهم صدفة أبدًا.",
+    gaze2: "المسح بمفتاح واحد: مفتاح واحد يتنقل بين الخيارات، وضغطة واحدة تختار. أهداف كبيرة دون حاجة إلى دقة.",
+    gaze3: "صوت باللهجات العربية (الإمارات والسعودية ومصر والأردن) والإنجليزية — تحدّث إلى كفاءة، ودعه يقرأ لك.",
+    gaze4: "نص كبير جدًا وتباين عالٍ ولغة بسيطة، بعربية كاملة من اليمين لليسار أو بالإنجليزية — اضبطها مرة وتُحفظ.",
+    gaze5: "العائلة ومقدّمو الرعاية يساعدون فقط داخل الحدود التي توافق عليها. سهولة الاستخدام لا تعني أبدًا التنازل عن التحكم.",
     priceTitle: "الأسعار المخططة",
     priceNote: "كفاءة في مرحلة تجريبية. هذه أسعار مخططة للتجربة ولم تُحصَّل بعد — والشخص الذي يستخدم كفاءة هو دائمًا صاحب التحكم، أيًّا كان من يدفع.",
     tierPersonal: "الشخصي", tierPersonalPrice: "٢٩ درهمًا / شهر",
