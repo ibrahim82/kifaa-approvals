@@ -201,6 +201,47 @@
   .hero h2 { font-size: 2.2rem; line-height: 1.15; margin-bottom: .75rem; }
   .hero p { color: var(--muted); max-width: 32rem; }
   .hero .medallion { width: 5.5rem; height: 5.5rem; margin-bottom: 1rem; }
+  /* Compare */
+  .cmp-form { display: grid; gap: 0 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); align-items: end; }
+  .cmp-form .full { grid-column: 1 / -1; }
+  .cmp-form select, .cmp-form input[type="date"], .cmp-form input[type="number"] { width: 100%; }
+  .seg { display: flex; flex-wrap: wrap; gap: .5rem; border: 0; padding: 0; margin: 0; }
+  .seg legend { font-weight: 600; margin-bottom: .35rem; padding: 0; }
+  .seg label { margin: 0; display: inline-flex; align-items: center; gap: .45rem; min-height: 48px; padding: .3rem 1rem;
+               border: 1px solid var(--line); border-radius: 99px; background: var(--card); cursor: pointer; }
+  .seg label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .seg input { accent-color: var(--accent); width: 1.15rem; height: 1.15rem; min-height: 0; margin: 0; }
+  .results { list-style: none; margin: .8rem 0 0; padding: 0; display: grid; gap: .7rem; }
+  .results:empty { display: none; }
+  .result { border: 1px solid var(--line); border-radius: var(--radius); padding: .85rem 1rem; background: var(--card); }
+  .result.picked { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+  html[dir="rtl"] .result.picked { box-shadow: inset -4px 0 0 var(--accent); }
+  .result h3 { font-family: var(--ui); font-size: 1.05rem; margin: 0 0 .15rem; }
+  .result .facts { margin: .15rem 0; }
+  .result .reason { margin: .25rem 0; color: var(--green); font-size: .9rem; font-weight: 600; }
+  .result .row { margin-top: .4rem; }
+  .result .check { margin: .3rem 0 0; }
+  a.link { display: inline-flex; align-items: center; min-height: 44px; padding: .3rem .85rem; border-radius: 10px;
+           border: 1px solid var(--line); color: var(--accent); text-decoration: none; font-weight: 600; background: var(--card); }
+  a.link:hover { border-color: var(--accent); }
+  .result details summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); }
+  .why { margin: .2rem 0 0; padding-inline-start: 1.2rem; font-size: .9rem; }
+  .cmp-bar { position: sticky; bottom: .5rem; z-index: 5; display: flex; flex-wrap: wrap; gap: .6rem; align-items: center;
+             justify-content: space-between; margin-top: 1rem; padding: .6rem .8rem; border: 2px solid var(--accent);
+             border-radius: var(--radius); background: var(--card); }
+  .table-wrap { overflow-x: auto; margin-top: .4rem; }
+  table.side { border-collapse: collapse; width: 100%; min-width: 30rem; font-size: .93rem; }
+  table.side th, table.side td { border: 1px solid var(--line); padding: .5rem .6rem; text-align: start; vertical-align: top; }
+  table.side thead th { background: var(--gold-soft); }
+  table.side tbody th { font-weight: 600; background: var(--bg); }
+  table.side td .row { margin: 0; gap: .4rem; }
+  .saved-list { list-style: none; padding: 0; margin: .4rem 0 0; display: grid; gap: .5rem; }
+  .saved-list li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between;
+                   padding: .55rem .75rem; border: 1px solid var(--line); border-radius: 10px; }
+  .saved-list .row { margin: 0; }
+  .compare-grid { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.25rem; align-items: start; }
+  @media (max-width: 60rem) { .compare-grid { grid-template-columns: minmax(0, 1fr); } }
+  html[data-size] .compare-grid { grid-template-columns: minmax(0, 1fr); }
   @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
 </head>
@@ -219,6 +260,7 @@
   <h1 class="sr-only" data-t="title"></h1>
   <nav class="tools" data-t-label="toolsLabel">
     <button id="home-btn" type="button" class="hidden" data-t="homeBtn"></button>
+    <button id="compare-btn" type="button" class="hidden" data-t="compareBtn"></button>
     <button id="settings-btn" type="button" data-t="settingsBtn"></button>
     <button id="display-btn" type="button"><span aria-hidden="true">Aa </span><span data-t="displayBtn"></span></button>
     <button id="lang" type="button"></button>
@@ -434,6 +476,63 @@
       </section>
     </div>
   </div>
+  <!-- Compare: restaurants and hotels side by side, shopping links, saved comparisons -->
+  <div id="view-compare" class="hidden">
+    <h2 id="cmpv-h" data-t="cmpvTitle" tabindex="-1" style="font-size:1.7rem"></h2>
+    <p class="meta" data-t="cmpvHelp" style="max-width:48rem"></p>
+    <div class="compare-grid">
+      <div>
+        <section class="panel" aria-labelledby="cmpv-search-h">
+          <h2 id="cmpv-search-h" data-t="cmpvSearchTitle" tabindex="-1"></h2>
+          <form id="cmpv-form" class="cmp-form" novalidate>
+            <fieldset class="seg full"><legend data-t="cmpvCatLabel"></legend>
+              <label><input type="radio" name="cmpv-cat" value="restaurant" checked><span data-t="cmpvCatRestaurant"></span></label>
+              <label><input type="radio" name="cmpv-cat" value="hotel"><span data-t="cmpvCatHotel"></span></label>
+              <label><input type="radio" name="cmpv-cat" value="product"><span data-t="cmpvCatProduct"></span></label>
+            </fieldset>
+            <div class="full"><label for="cmpv-q" data-t="cmpvQuery"></label>
+              <input id="cmpv-q" type="text" maxlength="200" autocomplete="off" data-t-placeholder="cmpvQueryPh"></div>
+            <div class="cmpv-place"><label for="cmpv-near" data-t="cmpvNear"></label>
+              <input id="cmpv-near" type="text" maxlength="120" autocomplete="off" data-t-placeholder="cmpvNearPh"></div>
+            <div class="cmpv-rest"><label for="cmpv-price" data-t="cmpvPrice"></label>
+              <select id="cmpv-price"><option value="" data-t="cmpvAny"></option><option value="1">$</option><option value="2">$$</option><option value="3">$$$</option></select></div>
+            <div class="cmpv-place"><label for="cmpv-rating" data-t="cmpvRating"></label>
+              <select id="cmpv-rating"><option value="" data-t="cmpvAny"></option><option value="4">4.0+</option><option value="4.5">4.5+</option></select></div>
+            <div class="cmpv-rest"><label class="check"><input id="cmpv-open" type="checkbox"><span data-t="cmpvOpenNow"></span></label></div>
+            <div class="cmpv-hotel hidden"><label for="cmpv-in" data-t="cmpvCheckin"></label><input id="cmpv-in" type="date"></div>
+            <div class="cmpv-hotel hidden"><label for="cmpv-out" data-t="cmpvCheckout"></label><input id="cmpv-out" type="date"></div>
+            <div class="cmpv-hotel hidden"><label for="cmpv-guests" data-t="cmpvGuests"></label><input id="cmpv-guests" type="number" min="1" max="12" value="2" inputmode="numeric"></div>
+            <div class="full row" style="align-items:center"><button id="cmpv-go" type="submit" class="primary" data-t="cmpvSearch"></button>
+              <span id="cmpv-left" class="hint" style="margin:0"></span></div>
+          </form>
+          <p id="cmpv-status" class="meta" role="status" aria-live="polite"></p>
+          <div id="cmpv-products" class="row hidden"></div>
+          <ol id="cmpv-results" class="results"></ol>
+          <div id="cmpv-bar" class="cmp-bar hidden">
+            <span id="cmpv-count"></span>
+            <button id="cmpv-compare" type="button" class="primary" data-t="cmpvCompare" disabled></button>
+          </div>
+          <p class="hint" data-t="cmpvAttribution"></p>
+        </section>
+        <section id="cmpv-side" class="panel hidden" aria-labelledby="cmpv-side-h" style="margin-top:1rem">
+          <h2 id="cmpv-side-h" data-t="cmpvSideTitle" tabindex="-1"></h2>
+          <div id="cmpv-table"></div>
+          <form id="cmpv-save-form" class="row hidden" style="align-items:end">
+            <div style="flex:1 1 14rem"><label for="cmpv-title" data-t="cmpvSaveTitle"></label><input id="cmpv-title" type="text" maxlength="120" autocomplete="off"></div>
+            <button id="cmpv-save" type="submit" data-t="cmpvSave"></button>
+          </form>
+          <p id="cmpv-side-status" class="meta" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+      <aside>
+        <section class="panel" aria-labelledby="cmpv-saved-h">
+          <h2 id="cmpv-saved-h" data-t="cmpvSavedTitle" tabindex="-1"></h2>
+          <ul id="cmpv-saved" class="saved-list"></ul>
+          <p id="cmpv-saved-empty" class="empty hidden" data-t="cmpvSavedNone"></p>
+        </section>
+      </aside>
+    </div>
+  </div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -553,6 +652,51 @@ const T = {
     optPlainHelp: "Changes how KIFAA writes, from your next message. These settings are saved to your account when you're signed in.",
     prefsSaved: "Saved to your account.", prefsLocal: "Saved on this device. Sign in to keep them on every device.",
     prefsFailed: "Couldn't save to your account. They're saved on this device.",
+    compareBtn: "Compare",
+    cmpvTitle: "Search and compare",
+    cmpvHelp: "Find restaurants or hotels, tick 2 to 4 of them and see them side by side. Ratings, price levels and opening hours come live from Google Maps. Shopping gives you Amazon and Noon searches; KIFAA can't see their prices yet. What you pick here also shapes KIFAA's suggestions in chat.",
+    cmpvSearchTitle: "Search", cmpvCatLabel: "What are you looking for?",
+    cmpvCatRestaurant: "Restaurants", cmpvCatHotel: "Hotels", cmpvCatProduct: "Shopping",
+    cmpvQuery: "Search for", cmpvQueryPh: "e.g. Lebanese dinner, sushi, family hotel, air fryer",
+    cmpvNear: "Area or landmark (optional)", cmpvNearPh: "e.g. Dubai Marina",
+    cmpvPrice: "Price", cmpvRating: "Rating", cmpvAny: "Any", cmpvOpenNow: "Open now",
+    cmpvCheckin: "Check-in", cmpvCheckout: "Check-out", cmpvGuests: "Guests",
+    cmpvSearch: "Search", cmpvSearching: "Searching…",
+    cmpvLeft: (n) => `${n} Google lookups left today.`,
+    cmpvNeedQuery: "Type what you're looking for first.",
+    cmpvFound: (n, h) => `${n} results, best match for you first.` + (h ? ` ${h} hidden because you marked ${h === 1 ? "it" : "them"} "Not for me".` : ""),
+    cmpvPersonal: "Ranked with your history.",
+    cmpvNotRecorded: "This search wasn't saved to your history.",
+    cmpvNone: "Nothing matched. Try another area or fewer filters.",
+    cmpvHotelNote: "Room prices aren't available in KIFAA yet; each hotel has a Booking.com link with your dates.",
+    cmpvNoPrices: "KIFAA can't see Amazon or Noon prices yet. Open the search on each site:",
+    cmpvPick: "Add to comparison", cmpvMax: "You can compare up to 4 at a time.",
+    cmpvSelected: (n) => n === 0 ? "Tick 2 to 4 options to compare." : n === 1 ? "1 selected. Pick at least one more." : `${n} selected.`,
+    cmpvCompare: "Compare side by side",
+    cmpvMaps: "Google Maps", cmpvTalabat: "Order on Talabat", cmpvBooking: "Prices on Booking.com", cmpvWebsite: "Website",
+    cmpvNewTab: "opens in a new tab",
+    cmpvNotForMe: "Not for me", cmpvHiddenOne: (name) => `${name} is hidden. KIFAA won't suggest it again.`,
+    cmpvWhy: "Why this?", cmpvFactor: { fit: "Match", value: "Price", quality: "Rating", personal: "Your history" },
+    cmpvOpen: "Open now", cmpvClosed: "Closed now", cmpvReviews: (n) => `${n} reviews`,
+    cmpvSideTitle: "Side by side", cmpvLoadingCompare: "Getting live details…",
+    cmpvRowRating: "Rating", cmpvRowPrice: "Price", cmpvRowRoom: "Room prices", cmpvRowOpen: "Open now", cmpvRowToday: "Today's hours",
+    cmpvRowDelivery: "Delivery", cmpvRowTakeout: "Takeout", cmpvRowDineIn: "Dine-in", cmpvRowReserve: "Reservations",
+    cmpvRowVeg: "Vegetarian options", cmpvRowOutdoor: "Outdoor seating", cmpvRowAddress: "Address", cmpvRowPhone: "Phone",
+    cmpvRowLinks: "Links", cmpvRowChoice: "Your choice",
+    cmpvYes: "Yes", cmpvNo: "No", cmpvNotListed: "Not listed", cmpvRoomNote: "Not available yet",
+    cmpvWent: "I went with this", cmpvWentDone: (name) => `Noted: you went with ${name}. KIFAA will suggest it more.`,
+    cmpvGoneItem: "No longer available",
+    cmpvSaveTitle: "Name this comparison (optional)", cmpvSave: "Save comparison", cmpvSaved: "Saved. It's in Saved comparisons.",
+    cmpvSavedTitle: "Saved comparisons", cmpvSavedNone: "No saved comparisons yet.",
+    cmpvOpenSaved: "Open", cmpvDelete: "Delete", cmpvDeleteQ: "Delete this comparison?", cmpvYesDelete: "Yes, delete",
+    cmpvDeleted: "Comparison deleted.", cmpvUntitled: "Untitled comparison", cmpvItems: (n) => `${n} options`,
+    cmpvCatName: { restaurant: "Restaurants", hotel: "Hotels", product: "Shopping" },
+    cmpvAttribution: "Place data from Google Maps. KIFAA keeps only which places you looked at or chose, never Google's details.",
+    cmpvNoAccess: "Search on this page is open to invited accounts only for now.",
+    cmpvLimit: "Today's Google lookups are used up. They reset at midnight Dubai time.",
+    cmpvDown: "Google place search isn't answering right now. Try again in a minute.",
+    cmpvInvalid: "Check the search and try again.", cmpvTooMany: "You have 50 saved comparisons. Delete one first.",
+    cmpvGoneSet: "That comparison no longer exists.", cmpvError: "Something went wrong. Try again.",
     ph: [["Today's plan", "What's my plan for today?"], ["What's next?", "What should I do next?"],
          ["Add a task", "I want to add a task."], ["Say it simpler", "Please repeat your last reply in shorter, simpler words."],
          ["What can you do?", "What can you help me with?"]],
@@ -661,6 +805,51 @@ const T = {
     optPlainHelp: "يغيّر طريقة كتابة كفاءة بدءًا من رسالتك التالية. تُحفظ هذه الإعدادات في حسابك عند تسجيل الدخول.",
     prefsSaved: "حُفظت في حسابك.", prefsLocal: "حُفظت على هذا الجهاز. سجّل الدخول لتبقى على كل أجهزتك.",
     prefsFailed: "تعذّر الحفظ في حسابك. حُفظت على هذا الجهاز.",
+    compareBtn: "قارن",
+    cmpvTitle: "ابحث وقارن",
+    cmpvHelp: "ابحث عن مطاعم أو فنادق، واختر من 2 إلى 4 منها لتراها جنباً إلى جنب. التقييمات ومستويات الأسعار وساعات العمل تأتي مباشرة من خرائط Google. في التسوّق تحصل على بحث في أمازون ونون، ولا يستطيع كفاءة رؤية أسعارهما بعد. ما تختاره هنا يحسّن أيضاً اقتراحات كفاءة في المحادثة.",
+    cmpvSearchTitle: "البحث", cmpvCatLabel: "عمّ تبحث؟",
+    cmpvCatRestaurant: "مطاعم", cmpvCatHotel: "فنادق", cmpvCatProduct: "تسوّق",
+    cmpvQuery: "ابحث عن", cmpvQueryPh: "مثلاً: عشاء لبناني، سوشي، فندق عائلي، قلاية هوائية",
+    cmpvNear: "المنطقة أو المعلَم (اختياري)", cmpvNearPh: "مثلاً: دبي مارينا",
+    cmpvPrice: "السعر", cmpvRating: "التقييم", cmpvAny: "أي", cmpvOpenNow: "مفتوح الآن",
+    cmpvCheckin: "تاريخ الوصول", cmpvCheckout: "تاريخ المغادرة", cmpvGuests: "عدد الضيوف",
+    cmpvSearch: "ابحث", cmpvSearching: "جارٍ البحث…",
+    cmpvLeft: (n) => `بقي ${n} من عمليات البحث في Google اليوم.`,
+    cmpvNeedQuery: "اكتب ما تبحث عنه أولاً.",
+    cmpvFound: (n, h) => `${n} نتائج، الأنسب لك أولاً.` + (h ? ` أُخفي ${h} لأنك اخترت «لا يناسبني».` : ""),
+    cmpvPersonal: "رُتّبت حسب سجلّك.",
+    cmpvNotRecorded: "لم يُحفظ هذا البحث في سجلّك.",
+    cmpvNone: "لا توجد نتائج. جرّب منطقة أخرى أو فلاتر أقل.",
+    cmpvHotelNote: "أسعار الغرف غير متاحة في كفاءة بعد؛ لكل فندق رابط Booking.com بتواريخك.",
+    cmpvNoPrices: "لا يستطيع كفاءة رؤية أسعار أمازون ونون بعد. افتح البحث في كل موقع:",
+    cmpvPick: "أضف إلى المقارنة", cmpvMax: "يمكنك مقارنة 4 كحد أقصى.",
+    cmpvSelected: (n) => n === 0 ? "اختر من 2 إلى 4 للمقارنة." : n === 1 ? "اخترت واحداً. اختر واحداً آخر على الأقل." : `اخترت ${n}.`,
+    cmpvCompare: "قارن جنباً إلى جنب",
+    cmpvMaps: "خرائط Google", cmpvTalabat: "اطلب من طلبات", cmpvBooking: "الأسعار على Booking.com", cmpvWebsite: "الموقع",
+    cmpvNewTab: "يفتح في علامة تبويب جديدة",
+    cmpvNotForMe: "لا يناسبني", cmpvHiddenOne: (name) => `أُخفي ${name}. لن يقترحه كفاءة مرة أخرى.`,
+    cmpvWhy: "لماذا هذا؟", cmpvFactor: { fit: "المطابقة", value: "السعر", quality: "التقييم", personal: "سجلّك" },
+    cmpvOpen: "مفتوح الآن", cmpvClosed: "مغلق الآن", cmpvReviews: (n) => `${n} مراجعة`,
+    cmpvSideTitle: "جنباً إلى جنب", cmpvLoadingCompare: "جارٍ جلب التفاصيل…",
+    cmpvRowRating: "التقييم", cmpvRowPrice: "السعر", cmpvRowRoom: "أسعار الغرف", cmpvRowOpen: "مفتوح الآن", cmpvRowToday: "ساعات اليوم",
+    cmpvRowDelivery: "توصيل", cmpvRowTakeout: "استلام", cmpvRowDineIn: "تناول في المطعم", cmpvRowReserve: "حجز طاولة",
+    cmpvRowVeg: "خيارات نباتية", cmpvRowOutdoor: "جلسات خارجية", cmpvRowAddress: "العنوان", cmpvRowPhone: "الهاتف",
+    cmpvRowLinks: "روابط", cmpvRowChoice: "اختيارك",
+    cmpvYes: "نعم", cmpvNo: "لا", cmpvNotListed: "غير مذكور", cmpvRoomNote: "غير متاحة بعد",
+    cmpvWent: "اخترت هذا", cmpvWentDone: (name) => `تم: اخترت ${name}. سيقترحه كفاءة أكثر.`,
+    cmpvGoneItem: "لم يعد متاحاً",
+    cmpvSaveTitle: "اسم المقارنة (اختياري)", cmpvSave: "احفظ المقارنة", cmpvSaved: "تم الحفظ في المقارنات المحفوظة.",
+    cmpvSavedTitle: "المقارنات المحفوظة", cmpvSavedNone: "لا توجد مقارنات محفوظة بعد.",
+    cmpvOpenSaved: "افتح", cmpvDelete: "احذف", cmpvDeleteQ: "حذف هذه المقارنة؟", cmpvYesDelete: "نعم، احذف",
+    cmpvDeleted: "حُذفت المقارنة.", cmpvUntitled: "مقارنة بلا اسم", cmpvItems: (n) => `${n} خيارات`,
+    cmpvCatName: { restaurant: "مطاعم", hotel: "فنادق", product: "تسوّق" },
+    cmpvAttribution: "بيانات الأماكن من خرائط Google. يحتفظ كفاءة فقط بالأماكن التي اطّلعت عليها أو اخترتها، ولا يحفظ تفاصيل Google.",
+    cmpvNoAccess: "البحث في هذه الصفحة متاح للحسابات المدعوّة فقط حالياً.",
+    cmpvLimit: "انتهت عمليات البحث في Google لهذا اليوم. تتجدد عند منتصف الليل بتوقيت دبي.",
+    cmpvDown: "بحث الأماكن في Google لا يستجيب الآن. حاول بعد دقيقة.",
+    cmpvInvalid: "راجع البحث وحاول مرة أخرى.", cmpvTooMany: "لديك 50 مقارنة محفوظة. احذف واحدة أولاً.",
+    cmpvGoneSet: "هذه المقارنة لم تعد موجودة.", cmpvError: "حدث خطأ. حاول مرة أخرى.",
     ph: [["خطة اليوم", "ما خطتي لليوم؟"], ["ماذا بعد؟", "ماذا أفعل الآن؟"],
          ["أضف مهمة", "أريد إضافة مهمة."], ["بكلام أبسط", "أعد ردك الأخير بكلمات أقصر وأبسط."],
          ["ماذا تستطيع؟", "بماذا يمكنك مساعدتي؟"]],
@@ -679,6 +868,7 @@ function applyLang() {
   document.querySelectorAll("[data-t-placeholder]").forEach((el) => { el.setAttribute("placeholder", t(el.dataset.tPlaceholder)); });
   if (typeof renderHello === "function") renderHello();
   renderPhrases();
+  if (window.cmpRerender) window.cmpRerender();
   if (typeof micLabel === "function" && $("mic")) { micLabel(); if (!voice.sttLang) $("opt-lang").value = sttLang(); }
   $("lang").textContent = t("langBtn");
   $("lang").lang = lang === "ar" ? "en" : "ar";
@@ -897,31 +1087,36 @@ function renderCompare(c) {
 }
 
 // ---------- Views: Home (conversation + today) and Settings ----------
-let view = location.hash === "#settings" ? "settings" : "home";
+const viewFromHash = () => location.hash === "#settings" ? "settings" : location.hash === "#compare" ? "compare" : "home";
+let view = viewFromHash();
 let profileName = "";
 function renderView() {
   const signedIn = !!signedInUser;
-  const settings = view === "settings";
+  const settings = view === "settings", compare = view === "compare";
   $("view-settings").classList.toggle("hidden", !settings);
-  $("app").classList.toggle("hidden", settings || !signedIn);
+  $("view-compare").classList.toggle("hidden", !compare || !signedIn);
+  $("app").classList.toggle("hidden", settings || compare || !signedIn);
   $("signin").classList.toggle("hidden", settings || signedIn);
   document.querySelectorAll(".signed-only").forEach((n) => n.classList.toggle("hidden", !signedIn));
   $("settings-btn").classList.toggle("hidden", settings);
-  $("home-btn").classList.toggle("hidden", !settings);
-  $("skip").classList.toggle("hidden", !signedIn || settings);
+  $("home-btn").classList.toggle("hidden", view === "home");
+  $("compare-btn").classList.toggle("hidden", compare || !signedIn);
+  $("skip").classList.toggle("hidden", !signedIn || view !== "home");
 }
 function showView(v) {
   view = v;
-  history.replaceState(null, "", v === "settings" ? "#settings" : location.pathname + location.search);
+  history.replaceState(null, "", v === "settings" ? "#settings" : v === "compare" ? "#compare" : location.pathname + location.search);
   renderView();
   if (v === "settings") $("settings-h").focus();
+  else if (v === "compare" && signedInUser) { $("cmpv-h").focus(); window.cmpEnter(); }
   else if (signedInUser) $("chat-h").focus();
   window.scrollTo(0, 0);
 }
 $("settings-btn").addEventListener("click", () => showView("settings"));
 $("home-btn").addEventListener("click", () => showView("home"));
+$("compare-btn").addEventListener("click", () => showView("compare"));
 $("brand-link").addEventListener("click", (ev) => { ev.preventDefault(); showView("home"); });
-window.addEventListener("hashchange", () => { view = location.hash === "#settings" ? "settings" : "home"; renderView(); });
+window.addEventListener("hashchange", () => { view = viewFromHash(); renderView(); if (view === "compare" && signedInUser) window.cmpEnter(); });
 
 function renderHello() {
   const h = new Date().getHours();
@@ -1369,6 +1564,365 @@ $("opt-plain").addEventListener("change", (e) => { display.plain_language = e.ta
 applyDisplay();
 $("display-btn").addEventListener("click", () => { showView("settings"); $("display-h").focus(); });
 
+// ---------- Compare (kifaa-compare edge function; the Google key stays on the server) ----------
+// Restaurants and hotels come live from Google Maps; nothing from Google is stored, only which places the
+// user looked at or chose. Choices recorded here feed the same ranking KIFAA uses in chat.
+const CMP_URL = SUPABASE_URL + "/functions/v1/kifaa-compare";
+const cmpv = { category: "restaurant", results: [], picked: [], side: null, saved: null, status: null, products: null,
+               loaded: false, msg: null };
+const CMP_ERRORS = { no_access: "cmpvNoAccess", limit: "cmpvLimit", unavailable: "cmpvDown", invalid: "cmpvInvalid",
+  not_found: "cmpvGoneSet", not_signed_in: "chatSignedOut" };
+async function cmpCall(body) {
+  const { data } = await db.auth.getSession();
+  const token = data.session && data.session.access_token;
+  if (!token) throw Object.assign(new Error(t("chatSignedOut")), { code: "not_signed_in" });
+  let res;
+  try {
+    res = await fetch(CMP_URL, { method: "POST", body: JSON.stringify(body),
+      headers: { "content-type": "application/json", authorization: "Bearer " + token } });
+  } catch { throw Object.assign(new Error(t("cmpvError")), { code: "network" }); }
+  let out = {};
+  try { out = await res.json(); } catch { /* empty body */ }
+  if (!res.ok) {
+    const key = res.status === 409 ? "cmpvTooMany" : CMP_ERRORS[out.error] || "cmpvError";
+    throw Object.assign(new Error(t(key)), { code: out.error });
+  }
+  return out;
+}
+const cmpCategory = () => document.querySelector('input[name="cmpv-cat"]:checked').value;
+function cmpFields() {
+  const c = cmpCategory();
+  document.querySelectorAll("#cmpv-form .cmpv-rest").forEach((n) => n.classList.toggle("hidden", c !== "restaurant"));
+  document.querySelectorAll("#cmpv-form .cmpv-hotel").forEach((n) => n.classList.toggle("hidden", c !== "hotel"));
+  document.querySelectorAll("#cmpv-form .cmpv-place").forEach((n) => n.classList.toggle("hidden", c === "product"));
+}
+document.querySelectorAll('input[name="cmpv-cat"]').forEach((r) => r.addEventListener("change", cmpFields));
+
+const nf = () => new Intl.NumberFormat(lang === "ar" ? "ar" : "en-US");
+const safeUrl = (u) => (typeof u === "string" && /^https:\/\//.test(u) ? u : null);
+const prettyCuisine = (c) => c ? c.replace(/_/g, " ").replace(/^./, (x) => x.toUpperCase()) : "";
+// The ranking explains itself in English; show it in Arabic when the page is in Arabic.
+const AR_DETAIL = [
+  [/^Closest match to your search$/, "الأقرب لبحثك"],
+  [/^Match rank (\d+) for your search$/, "الترتيب $1 في نتائج بحثك"],
+  [/^Price level not given$/, "مستوى السعر غير مذكور"],
+  [/^Price level (\d) of 4$/, "مستوى السعر $1 من 4"],
+  [/^No rating yet$/, "لا تقييم بعد"],
+  [/^Rated ([\d.]+) from ([\d,]+) reviews$/, "تقييم $1 من $2 مراجعة"],
+  [/^You've chosen this place before$/, "اخترت هذا المكان من قبل"],
+  [/^You looked at this before$/, "اطّلعت عليه من قبل"],
+  [/^You often pick (.+)$/, "كثيراً ما تختار $1"],
+  [/^No history for this one$/, "لا سجل لك معه"],
+];
+function trDetail(s) {
+  if (lang !== "ar" || !s) return s || "";
+  for (const [re, ar] of AR_DETAIL) if (re.test(s)) return s.replace(re, ar);
+  return s;
+}
+const trReason = (s) => (s || "").split(" · ").map(trDetail).join(" · ");
+function ratingText(x) {
+  return x.rating != null ? "★ " + x.rating.toFixed(1) + " (" + t("cmpvReviews")(nf().format(x.reviews || 0)) + ")" : null;
+}
+function linkBtn(url, label, name, onClick) {
+  const u = safeUrl(url);
+  if (!u) return null;
+  const a = el("a", { class: "link", href: u, target: "_blank", rel: "noopener noreferrer", dir: "auto", text: label,
+                      "aria-label": label + (name ? ", " + name : "") + " (" + t("cmpvNewTab") + ")" });
+  if (onClick) a.addEventListener("click", onClick);
+  return a;
+}
+function cmpFeedback(item, kind, category) {
+  const body = { action: "feedback", category: category || cmpv.category, ref: item.ref, kind };
+  if (item.cuisine && /^[a-z_]{2,30}$/.test(item.cuisine)) body.cuisine = item.cuisine;
+  return cmpCall(body);
+}
+
+function renderStatusLine() {
+  const s = cmpv.status;
+  $("cmpv-left").textContent = !s ? "" : s.has_access ? t("cmpvLeft")(nf().format(s.lookups_left)) : t("cmpvNoAccess");
+  $("cmpv-go").disabled = !!(s && !s.has_access);
+}
+async function cmpStatus() {
+  try { cmpv.status = await cmpCall({ action: "status" }); } catch { cmpv.status = null; }
+  renderStatusLine();
+}
+function setMsg(parts) { cmpv.msg = parts; $("cmpv-status").textContent = parts ? parts.map((p) => (typeof p === "function" ? p() : t(p))).join(" ") : ""; }
+
+$("cmpv-form").addEventListener("submit", (ev) => { ev.preventDefault(); cmpSearch(); });
+async function cmpSearch() {
+  const category = cmpCategory(), query = $("cmpv-q").value.trim();
+  if (query.length < 2) { setMsg(["cmpvNeedQuery"]); $("cmpv-q").focus(); return; }
+  const body = { action: "search", category, query, language: lang };
+  if (category !== "product") {
+    const near = $("cmpv-near").value.trim();
+    if (near) body.near = near;
+    if ($("cmpv-rating").value) body.min_rating = Number($("cmpv-rating").value);
+  }
+  if (category === "restaurant") {
+    if ($("cmpv-price").value) body.max_price_level = Number($("cmpv-price").value);
+    if ($("cmpv-open").checked) body.open_now = true;
+  }
+  if (category === "hotel") {
+    if ($("cmpv-in").value) body.checkin = $("cmpv-in").value;
+    if ($("cmpv-out").value) body.checkout = $("cmpv-out").value;
+    const g = Number($("cmpv-guests").value);
+    if (Number.isInteger(g) && g >= 1 && g <= 12) body.guests = g;
+  }
+  setMsg(["cmpvSearching"]);
+  $("cmpv-go").disabled = true;
+  try {
+    const r = await cmpCall(body);
+    cmpv.category = category; cmpv.picked = [];
+    const notRec = r.recorded === false ? ["cmpvNotRecorded"] : [];
+    if (category === "product") {
+      cmpv.results = []; cmpv.products = r.sources || [];
+      setMsg(["cmpvNoPrices", ...notRec]);
+    } else {
+      cmpv.products = null; cmpv.results = r.results || [];
+      const hidden = r.hidden_not_for_me || 0, n = cmpv.results.length;
+      setMsg(n ? [() => t("cmpvFound")(nf().format(n), hidden), ...(r.personalized ? ["cmpvPersonal"] : []),
+                  ...(category === "hotel" ? ["cmpvHotelNote"] : []), ...notRec]
+               : ["cmpvNone", ...notRec]);
+    }
+    renderResults();
+  } catch (e) {
+    setMsg([() => e.message]);
+  } finally {
+    $("cmpv-go").disabled = false;
+    cmpStatus();
+  }
+}
+
+function renderProducts() {
+  const box = $("cmpv-products");
+  const list = cmpv.products || [];
+  box.classList.toggle("hidden", !list.length);
+  box.replaceChildren(...list.map((s) => linkBtn(s.url, s.source, null, null)).filter(Boolean));
+}
+function resultCard(r, i) {
+  const picked = cmpv.picked.includes(r.ref);
+  const cb = el("input", { type: "checkbox", id: "cmpv-pick-" + i });
+  cb.checked = picked;
+  cb.addEventListener("change", () => togglePick(r.ref, cb));
+  const facts = [ratingText(r), r.price, r.open_now === true ? t("cmpvOpen") : r.open_now === false ? t("cmpvClosed") : null,
+                 r.cuisine ? prettyCuisine(r.cuisine) : null].filter(Boolean).join(" · ");
+  const click = () => cmpFeedback(r, "click").catch(() => {});
+  const links = el("div", { class: "row" },
+    linkBtn(r.maps_url, t("cmpvMaps"), r.name, click),
+    linkBtn(r.delivery_link, t("cmpvTalabat"), r.name, click),
+    linkBtn(r.booking_link, t("cmpvBooking"), r.name, click),
+    el("button", { type: "button", text: t("cmpvNotForMe"), "aria-label": t("cmpvNotForMe") + ": " + r.name,
+                   onclick: (ev) => notForMe(r, ev.currentTarget) }));
+  const why = (r.why || []).length ? el("details", {}, el("summary", { text: t("cmpvWhy") }),
+    el("ul", { class: "why" }, ...r.why.map((w) => el("li", {
+      text: (t("cmpvFactor")[w.factor] || w.factor) + " " + nf().format(Math.round(w.share * 100)) + "%: " + trDetail(w.detail) })))) : null;
+  return el("li", { class: "result" + (picked ? " picked" : "") },
+    el("h3", { dir: "auto", text: r.name }),
+    facts ? el("p", { class: "facts", text: facts }) : null,
+    r.address ? el("p", { class: "meta", dir: "auto", text: r.address }) : null,
+    r.reason ? el("p", { class: "reason", text: trReason(r.reason) }) : null,
+    el("label", { class: "check", for: "cmpv-pick-" + i }, cb,
+      el("span", { text: t("cmpvPick") }), el("span", { class: "sr-only", text: ": " + r.name })),
+    links, why);
+}
+function renderResults() {
+  renderProducts();
+  $("cmpv-results").replaceChildren(...cmpv.results.map(resultCard));
+  renderBar();
+}
+function renderBar() {
+  const n = cmpv.picked.length;
+  $("cmpv-bar").classList.toggle("hidden", cmpv.results.length < 2);
+  $("cmpv-count").textContent = t("cmpvSelected")(n);
+  $("cmpv-compare").disabled = n < 2 || n > 4;
+}
+function togglePick(ref, cb) {
+  if (cb.checked) {
+    if (cmpv.picked.length >= 4) { cb.checked = false; setMsg(["cmpvMax"]); return; }
+    cmpv.picked.push(ref);
+  } else cmpv.picked = cmpv.picked.filter((x) => x !== ref);
+  cb.closest("li").classList.toggle("picked", cb.checked);
+  renderBar();
+}
+async function notForMe(r, btn) {
+  btn.disabled = true;
+  try {
+    await cmpFeedback(r, "not_for_me");
+    cmpv.results = cmpv.results.filter((x) => x.ref !== r.ref);
+    cmpv.picked = cmpv.picked.filter((x) => x !== r.ref);
+    renderResults();
+    setMsg([() => t("cmpvHiddenOne")(r.name)]);
+    focusSection("cmpv-search-h");
+  } catch (e) { btn.disabled = false; setMsg([() => e.message]); }
+}
+$("cmpv-compare").addEventListener("click", () => {
+  const items = cmpv.picked.slice(0, 4);
+  if (items.length >= 2) openSide({ action: "compare", category: cmpv.category, refs: items });
+});
+
+// ----- side by side
+async function openSide(body) {
+  $("cmpv-side").classList.remove("hidden");
+  $("cmpv-save-form").classList.add("hidden");
+  $("cmpv-side-status").textContent = "";
+  $("cmpv-table").replaceChildren(el("p", { class: "meta", text: t("cmpvLoadingCompare") }));
+  $("cmpv-side-h").focus();
+  try {
+    const r = await cmpCall(body);
+    cmpv.side = { category: r.category || body.category, items: r.items || [], savedId: r.comparison_id || null,
+                  title: r.title || null, chosen: null };
+    renderSide();
+  } catch (e) {
+    cmpv.side = null;
+    $("cmpv-table").replaceChildren(el("p", { class: "meta", text: e.message }));
+  } finally { cmpStatus(); }
+}
+function todayHours(hours) {
+  if (!Array.isArray(hours) || hours.length !== 7) return null;
+  return String(hours[(new Date().getDay() + 6) % 7]).replace(/^[^:]+:\s*/, "");
+}
+function renderSide() {
+  const s = cmpv.side;
+  if (!s) return;
+  const yn = (v) => (v === true ? t("cmpvYes") : v === false ? t("cmpvNo") : t("cmpvNotListed"));
+  const ok = (it) => it.available !== false;
+  const rows = [
+    ["cmpvRowRating", (it) => ratingText(it) || t("cmpvNotListed")],
+    s.category === "hotel" ? ["cmpvRowRoom", () => t("cmpvRoomNote")] : ["cmpvRowPrice", (it) => it.price || t("cmpvNotListed")],
+    ["cmpvRowOpen", (it) => yn(it.open_now)],
+    ["cmpvRowToday", (it) => todayHours(it.hours) || t("cmpvNotListed")],
+    ...(s.category === "restaurant" ? [
+      ["cmpvRowDelivery", (it) => yn(it.delivery)], ["cmpvRowTakeout", (it) => yn(it.takeout)],
+      ["cmpvRowDineIn", (it) => yn(it.dine_in)], ["cmpvRowReserve", (it) => yn(it.reservable)],
+      ["cmpvRowVeg", (it) => yn(it.vegetarian_options)], ["cmpvRowOutdoor", (it) => yn(it.outdoor_seating)],
+    ] : []),
+    ["cmpvRowAddress", (it) => it.address || t("cmpvNotListed")],
+    ["cmpvRowPhone", (it) => it.phone || t("cmpvNotListed")],
+  ];
+  const head = el("tr", {}, el("td", {}), ...s.items.map((it) =>
+    el("th", { scope: "col", dir: "auto", text: ok(it) ? it.name || "" : (it.name || "") + " (" + t("cmpvGoneItem") + ")" })));
+  const body = rows.map(([key, fn]) => el("tr", {}, el("th", { scope: "row", text: t(key) }),
+    ...s.items.map((it) => el("td", { text: ok(it) ? fn(it) : "—" }))));
+  body.push(el("tr", {}, el("th", { scope: "row", text: t("cmpvRowLinks") }), ...s.items.map((it) => el("td", {},
+    el("div", { class: "row" },
+      linkBtn(it.maps_url, t("cmpvMaps"), it.name, () => cmpFeedback(it, "click", s.category).catch(() => {})),
+      linkBtn(it.delivery_link, t("cmpvTalabat"), it.name, () => cmpFeedback(it, "click", s.category).catch(() => {})),
+      linkBtn(it.booking_link, t("cmpvBooking"), it.name, () => cmpFeedback(it, "click", s.category).catch(() => {})),
+      linkBtn(it.website, t("cmpvWebsite"), it.name, null))))));
+  body.push(el("tr", {}, el("th", { scope: "row", text: t("cmpvRowChoice") }), ...s.items.map((it) => {
+    if (!ok(it)) return el("td", { text: "—" });
+    const chosen = s.chosen === it.ref;
+    const b = el("button", { type: "button", class: chosen ? "primary" : "", text: t("cmpvWent"),
+                             "aria-label": t("cmpvWent") + ": " + it.name, "aria-pressed": chosen ? "true" : "false" });
+    if (s.chosen) b.disabled = true;
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      try {
+        await cmpFeedback(it, "outcome", s.category);
+        s.chosen = it.ref; renderSide();
+        $("cmpv-side-status").textContent = t("cmpvWentDone")(it.name);
+      } catch (e) { b.disabled = false; $("cmpv-side-status").textContent = e.message; }
+    });
+    return el("td", {}, b);
+  })));
+  const table = el("table", { class: "side" },
+    el("caption", { class: "sr-only", dir: "auto", text: s.title || t("cmpvSideTitle") }),
+    el("thead", {}, head), el("tbody", {}, ...body));
+  const parts = [];
+  if (s.title) parts.push(el("p", { class: "meta", dir: "auto", text: s.title }));
+  parts.push(el("div", { class: "table-wrap", tabindex: "0", role: "region", "aria-label": t("cmpvSideTitle") }, table));
+  $("cmpv-table").replaceChildren(...parts);
+  $("cmpv-save-form").classList.toggle("hidden", !!s.savedId || s.items.filter(ok).length < 2);
+}
+$("cmpv-save-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const s = cmpv.side;
+  if (!s) return;
+  $("cmpv-save").disabled = true;
+  try {
+    const title = $("cmpv-title").value.trim();
+    const r = await cmpCall({ action: "save", category: s.category, refs: s.items.map((it) => it.ref), ...(title ? { title } : {}) });
+    s.savedId = r.comparison_id; s.title = title || null;
+    $("cmpv-title").value = "";
+    renderSide();
+    $("cmpv-side-status").textContent = t("cmpvSaved");
+    loadSaved();
+  } catch (e) { $("cmpv-side-status").textContent = e.message; }
+  finally { $("cmpv-save").disabled = false; }
+});
+
+// ----- saved comparisons
+async function loadSaved() {
+  try { cmpv.saved = (await cmpCall({ action: "list" })).comparisons || []; }
+  catch (e) { cmpv.saved = []; $("cmpv-saved-empty").textContent = e.message; }
+  renderSaved();
+}
+function renderSaved() {
+  const list = cmpv.saved || [];
+  const empty = $("cmpv-saved-empty");
+  empty.textContent = t("cmpvSavedNone");
+  empty.classList.toggle("hidden", list.length > 0);
+  $("cmpv-saved").replaceChildren(...list.map((c) => {
+    const name = c.title || t("cmpvUntitled");
+    const actions = el("div", { class: "row" });
+    const openB = el("button", { type: "button", text: t("cmpvOpenSaved"), "aria-label": t("cmpvOpenSaved") + ": " + name,
+      onclick: () => (c.category === "product" ? null : openSide({ action: "open", comparison_id: c.comparison_id })) });
+    if (c.category === "product") openB.disabled = true;
+    const delB = el("button", { type: "button", class: "danger", text: t("cmpvDelete"), "aria-label": t("cmpvDelete") + ": " + name });
+    actions.append(openB, delB);
+    delB.addEventListener("click", () => {
+      const no = el("button", { type: "button", text: t("cancel") });
+      const yes = el("button", { type: "button", class: "danger", text: t("cmpvYesDelete") });
+      const box = el("div", { class: "confirm-box", role: "group", "aria-label": t("cmpvDeleteQ") },
+        el("p", { style: "margin:0", text: t("cmpvDeleteQ") }), el("div", { class: "row" }, yes, no));
+      const close = () => { box.replaceWith(actions); delB.focus(); };
+      no.addEventListener("click", close);
+      box.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); close(); } });
+      yes.addEventListener("click", async () => {
+        yes.disabled = true;
+        try {
+          await cmpCall({ action: "delete", comparison_id: c.comparison_id });
+          if (cmpv.side && cmpv.side.savedId === c.comparison_id) cmpv.side.savedId = null;
+          cmpv.saved = cmpv.saved.filter((x) => x.comparison_id !== c.comparison_id);
+          renderSaved(); renderSide();
+          $("cmpv-side-status").textContent = t("cmpvDeleted");
+          focusSection("cmpv-saved-h");
+        } catch (e) { yes.disabled = false; box.querySelector("p").textContent = e.message; }
+      });
+      actions.replaceWith(box);
+      no.focus();
+    });
+    return el("li", {},
+      el("div", {}, el("strong", { dir: "auto", text: name }),
+        el("div", { class: "meta", text: (t("cmpvCatName")[c.category] || c.category) + " · " + t("cmpvItems")(nf().format(c.items)) })),
+      actions);
+  }));
+}
+
+window.cmpEnter = () => {
+  cmpFields();
+  if (cmpv.loaded) return;
+  cmpv.loaded = true;
+  cmpStatus();
+  loadSaved();
+};
+window.cmpRerender = () => {
+  if (!$("cmpv-results")) return;
+  cmpFields();
+  renderStatusLine();
+  if (cmpv.msg) setMsg(cmpv.msg);
+  renderResults();
+  renderSide();
+  if (cmpv.saved) renderSaved();
+};
+window.cmpReset = () => {
+  Object.assign(cmpv, { results: [], picked: [], side: null, saved: null, status: null, products: null, loaded: false, msg: null });
+  $("cmpv-results").replaceChildren(); $("cmpv-saved").replaceChildren(); $("cmpv-table").replaceChildren();
+  $("cmpv-products").replaceChildren(); $("cmpv-products").classList.add("hidden");
+  $("cmpv-side").classList.add("hidden"); $("cmpv-bar").classList.add("hidden");
+  $("cmpv-status").textContent = ""; $("cmpv-left").textContent = ""; $("cmpv-q").value = ""; $("cmpv-near").value = "";
+};
+
 // ---------- Auth ----------
 async function showFor(session) {
   const signedIn = !!session;
@@ -1382,6 +1936,7 @@ async function showFor(session) {
     await loadAll();
     if ($("status").textContent === t("loading")) say(t("signedInAs") + " " + (session.user.email || ""));
     loadChat();
+    if (view === "compare") window.cmpEnter();
   } else {
     resetChat("");
     stopSpeaking();
@@ -1393,6 +1948,7 @@ async function showFor(session) {
     $("tg-box").replaceChildren();
     for (const id of ["home-addr", "work-addr"]) { $(id).value = ""; delete $(id).dataset.dirty; }
     profileName = ""; $("today-list").replaceChildren(); $("open-list").replaceChildren();
+    if (window.cmpReset) window.cmpReset();
   }
 }
 
