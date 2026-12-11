@@ -393,6 +393,20 @@
 <main>
   <p id="status" role="status" aria-live="polite"></p>
 
+  <!-- Invite: someone opened an invite link. Nothing happens until they choose Continue, so a chat app's
+       link preview can't use the invite up. -->
+  <section id="invite" class="hidden" aria-labelledby="invite-h">
+    <div class="card" style="max-width:34rem;margin:2rem auto">
+      <h2 id="invite-h" data-t="invArriveTitle" tabindex="-1" style="margin-top:0"></h2>
+      <p data-t="invArriveText"></p>
+      <p id="invite-msg" class="meta hidden"></p>
+      <div class="row">
+        <button id="invite-go" class="primary" type="button" data-t="invArriveGo"></button>
+        <button id="invite-signin" type="button" class="hidden" data-t="invArriveSignIn"></button>
+      </div>
+    </div>
+  </section>
+
   <!-- Sign-in -->
   <section id="signin" class="hidden" aria-labelledby="signin-h">
     <div class="signin-wrap">
@@ -1023,6 +1037,9 @@ const SUPABASE_KEY = "sb_publishable_kPzAsN1w_JVrZ2W2m7-jng_ABBGNFGS";
 // An invite link lands here with "type=invite" in the URL fragment; read it before the client signs in and clears it.
 const ARRIVED_BY_INVITE = /(?:^#|&)type=invite(?:&|$)/.test(location.hash);
 const ARRIVED_BY_RECOVERY = /(?:^#|&)type=recovery(?:&|$)/.test(location.hash);
+// An invite link from the Admin screen: ?invite=<code>. Shown as a Continue screen until used or dismissed.
+const INVITE_CODE = (new URLSearchParams(location.search).get("invite") || "").trim().toLowerCase();
+let inviteOpen = /^[0-9a-f]{32}$/.test(INVITE_CODE), inviteFocused = false;
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ---------- Text (English / Arabic) ----------
@@ -1247,8 +1264,13 @@ const T = {
     adminHelp: "Invite pilot users and see how KIFAA is used. Totals only: no messages, places or calendar events are shown here.",
     invTitle: "Invite someone", invEmail: "Their email address", invGo: "Create invite link",
     invHelp: "No email is sent. You get a sign-in link to pass on privately. Invited people can start 3 KIFAA chats a day.",
-    invLinkFor: (e) => "Sign-in link for " + e, invCopy: "Copy link", invCopied: "Link copied.",
-    invLinkNote: "Works once and expires in about 1 hour. Send it privately, for example in a direct message: anyone with the link can sign in as this person.",
+    invArriveTitle: "You're invited to try KIFAA",
+    invArriveText: "KIFAA is a personal assistant that plans your day, warns you about traffic and keeps your calendar in order. Choose Continue to sign in. Then set a password so you can sign in again later.",
+    invArriveGo: "Continue", invArriveSignIn: "Go to sign-in",
+    invArriveBad: "This invite link has expired or was already used. Ask the person who invited you for a new one. If you already set a password, sign in instead.",
+    invArriveError: "Something went wrong. Try again in a moment.",
+    invLinkFor: (e) => "Invite link for " + e, invCopy: "Copy link", invCopied: "Link copied.",
+    invLinkNote: "Valid for 7 days and works once. Making a new link for the same person cancels the old one. Send it privately, for example in a direct message: until it's used, anyone with the link can sign in as this person.",
     invNew: "Account created and added to the pilot.", invExisting: "This person already had an account. They are now in the pilot.",
     invAgain: "Already in the pilot. Here is a fresh link.", invBadEmail: "Enter a valid email address.",
     partTitle: "Participants", partEmpty: "No one invited yet.", partEmail: "Email", partInvited: "Invited",
@@ -1629,8 +1651,13 @@ const T = {
     adminHelp: "ادعُ مستخدمي التجربة وشاهد كيف يُستخدم كفاءة. أرقام إجمالية فقط: لا تظهر هنا أي رسائل أو أماكن أو مواعيد.",
     invTitle: "دعوة شخص", invEmail: "بريده الإلكتروني", invGo: "إنشاء رابط دعوة",
     invHelp: "لا يُرسَل أي بريد. ستحصل على رابط دخول ترسله بنفسك بشكل خاص. يستطيع المدعوون بدء 3 محادثات مع كفاءة يوميًا.",
-    invLinkFor: (e) => "رابط الدخول لـ " + e, invCopy: "نسخ الرابط", invCopied: "تم نسخ الرابط.",
-    invLinkNote: "يعمل مرة واحدة وتنتهي صلاحيته بعد ساعة تقريبًا. أرسله بشكل خاص، مثلًا في رسالة مباشرة: من يملك الرابط يستطيع الدخول باسم هذا الشخص.",
+    invArriveTitle: "أنت مدعو لتجربة كفاءة",
+    invArriveText: "كفاءة مساعد شخصي ينظّم يومك وينبّهك إلى الزحام ويرتّب تقويمك. اختر «متابعة» لتسجيل الدخول، ثم اختر كلمة مرور لتدخل بها لاحقًا.",
+    invArriveGo: "متابعة", invArriveSignIn: "الذهاب إلى تسجيل الدخول",
+    invArriveBad: "انتهت صلاحية رابط الدعوة هذا أو استُخدم من قبل. اطلب رابطًا جديدًا ممن دعاك. وإن كنت قد اخترت كلمة مرور، فسجّل الدخول بها.",
+    invArriveError: "حدث خطأ. حاول مرة أخرى بعد قليل.",
+    invLinkFor: (e) => "رابط الدعوة لـ " + e, invCopy: "نسخ الرابط", invCopied: "تم نسخ الرابط.",
+    invLinkNote: "صالح لمدة 7 أيام ويعمل مرة واحدة. إنشاء رابط جديد للشخص نفسه يلغي الرابط القديم. أرسله بشكل خاص، مثلًا في رسالة مباشرة: إلى أن يُستخدم، يستطيع من يملك الرابط الدخول باسم هذا الشخص.",
     invNew: "أُنشئ الحساب وأُضيف إلى التجربة.", invExisting: "لدى هذا الشخص حساب من قبل، وقد أُضيف الآن إلى التجربة.",
     invAgain: "مشارك في التجربة من قبل. هذا رابط جديد.", invBadEmail: "أدخل بريدًا إلكترونيًا صحيحًا.",
     partTitle: "المشاركون", partEmpty: "لم تُرسَل أي دعوة بعد.", partEmail: "البريد", partInvited: "تاريخ الدعوة",
@@ -2072,8 +2099,10 @@ function renderView() {
   $("view-settings").classList.toggle("hidden", !settings);
   $("view-compare").classList.toggle("hidden", !compare || !signedIn);
   $("view-demo").classList.toggle("hidden", !demo);
-  $("app").classList.toggle("hidden", settings || compare || admin || demo || !signedIn);
-  $("signin").classList.toggle("hidden", settings || demo || signedIn);
+  $("invite").classList.toggle("hidden", !inviteOpen || settings || demo);
+  if (inviteOpen && !settings && !demo && !inviteFocused) { inviteFocused = true; setTimeout(() => $("invite-h").focus(), 0); }
+  $("app").classList.toggle("hidden", inviteOpen || settings || compare || admin || demo || !signedIn);
+  $("signin").classList.toggle("hidden", inviteOpen || settings || demo || signedIn);
   document.querySelectorAll(".signed-only").forEach((n) => n.classList.toggle("hidden", !signedIn));
   $("settings-btn").classList.toggle("hidden", settings);
   $("home-btn").classList.toggle("hidden", view === "home");
@@ -3388,6 +3417,34 @@ $("checkin-skip").addEventListener("click", async () => {
   showCheckin(false);
   $("chat-h").focus();
 });
+
+// Invite links (?invite=<code>): exchange the code for a one-time sign-in link only when the person chooses Continue.
+function closeInvite(focusSignIn) {
+  inviteOpen = false;
+  history.replaceState(null, "", location.pathname + location.hash);
+  renderView();
+  if (focusSignIn && !signedInUser) $("signin-h").focus();
+}
+$("invite-go").addEventListener("click", () => busy([$("invite-go")], async () => {
+  const msg = $("invite-msg");
+  msg.classList.add("hidden");
+  try {
+    const res = await fetch(SUPABASE_URL + "/functions/v1/kifaa-admin", { method: "POST",
+      headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "claim", code: INVITE_CODE }) });
+    let out = {};
+    try { out = await res.json(); } catch { /* empty body */ }
+    if (res.ok && out.link) {
+      history.replaceState(null, "", location.pathname);
+      location.assign(out.link);
+      return;
+    }
+    msg.textContent = t(out.error === "invite_invalid" ? "invArriveBad" : "invArriveError");
+    if (out.error === "invite_invalid") { $("invite-go").classList.add("hidden"); $("invite-signin").classList.remove("hidden"); }
+  } catch { msg.textContent = t("invArriveError"); }
+  msg.classList.remove("hidden");
+  (($("invite-signin").classList.contains("hidden")) ? $("invite-go") : $("invite-signin")).focus();
+}));
+$("invite-signin").addEventListener("click", () => closeInvite(true));
 
 // Password: invited people arrive through a one-time link and have no password yet.
 function goToPassword() {
