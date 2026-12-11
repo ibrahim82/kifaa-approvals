@@ -395,6 +395,24 @@
         </div>
       </section>
 
+      <section id="compare-settings" class="panel signed-only" aria-labelledby="compare-h">
+        <h2 id="compare-h" data-t="cmpTitle" tabindex="-1"></h2>
+        <p class="meta" data-t="cmpHelp"></p>
+        <label class="check"><input id="cmp-personal" type="checkbox"> <span data-t="cmpPersonal"></span></label>
+        <label class="check"><input id="cmp-record" type="checkbox"> <span data-t="cmpRecord"></span></label>
+        <p id="cmp-counts" class="meta" aria-live="polite"></p>
+        <div class="row" id="del-cmp-row">
+          <button id="del-cmp" type="button" class="danger" data-t="cmpDelete"></button>
+        </div>
+        <div id="del-cmp-confirm" class="confirm-box hidden" role="group" aria-labelledby="del-cmp-q">
+          <p id="del-cmp-q" style="margin:0" data-t="cmpDeleteQ"></p>
+          <div class="row">
+            <button id="del-cmp-yes" type="button" class="danger" data-t="cmpDeleteYes"></button>
+            <button id="del-cmp-no" type="button" data-t="cancel"></button>
+          </div>
+        </div>
+      </section>
+
       <section class="panel signed-only" aria-labelledby="sessions-h">
         <h2 id="sessions-h" data-t="sessionsTitle" tabindex="-1"></h2>
         <p class="meta" data-t="sessionsHelp"></p>
@@ -479,6 +497,16 @@ const T = {
     delTravelHelp: "Deletes your saved home and work addresses, all trip records, and your Telegram link, and stops tracking every event. Your tasks themselves stay.",
     delTravel: "Delete travel data", delTravelQ: "Delete all your travel data? This can't be undone.",
     delTravelYes: "Yes, delete it", delTravelDone: "Travel data deleted.",
+    cmpTitle: "Shopping and dining",
+    cmpHelp: "KIFAA uses your past searches and choices to rank restaurants and hotels for you. Searches are kept 90 days, choices 12 months (places you went to or marked \u201cnot for me\u201d 24 months). Health, religious and intimate searches are never saved. Place details from Google Maps are never stored.",
+    cmpPersonal: "Personalize rankings from my history",
+    cmpRecord: "Save my searches and choices",
+    cmpCounts: (s, e, c) => `Saved: ${s} searches, ${e} choices, ${c} comparisons.`,
+    cmpSaved: "Saved.",
+    cmpDelete: "Delete shopping and dining history",
+    cmpDeleteQ: "Delete all your saved searches and choices? Saved comparisons stay. This can't be undone.",
+    cmpDeleteYes: "Yes, delete it",
+    cmpDeleted: (s, e) => `Deleted ${s} searches and ${e} choices.`,
     chatTitle: "Chat with KIFAA",
     chatIntro: "Start a conversation to plan your day, add tasks or have KIFAA prepare something. Each conversation is capped at $3 of Claude usage. Your messages are processed by Anthropic and kept in KIFAA's Anthropic workspace until deleted.",
     chatStart: "Start a conversation", chatSend: "Send", chatEnd: "End conversation", chatLabel: "Message to KIFAA",
@@ -577,6 +605,16 @@ const T = {
     delTravelHelp: "يحذف عنواني المنزل والعمل المحفوظين، وكل سجلات الرحلات، وربط تيليجرام، ويوقف متابعة كل المواعيد. تبقى مهامك نفسها.",
     delTravel: "حذف بيانات التنقل", delTravelQ: "هل تريد حذف كل بيانات التنقل؟ لا يمكن التراجع عن ذلك.",
     delTravelYes: "نعم، احذفها", delTravelDone: "تم حذف بيانات التنقل.",
+    cmpTitle: "التسوق والمطاعم",
+    cmpHelp: "تستخدم كفاءة عمليات بحثك واختياراتك السابقة لترتيب المطاعم والفنادق لك. تُحفظ عمليات البحث 90 يومًا، والاختيارات 12 شهرًا (والأماكن التي زرتها أو وضعت عليها «لا يناسبني» 24 شهرًا). لا تُحفظ أبدًا عمليات البحث الصحية أو الدينية أو الخاصة. ولا تُخزَّن تفاصيل الأماكن من خرائط Google.",
+    cmpPersonal: "رتّب النتائج بحسب سجلّي",
+    cmpRecord: "احفظ عمليات بحثي واختياراتي",
+    cmpCounts: (s, e, c) => `المحفوظ: ${s} عمليات بحث، ${e} اختيارات، ${c} مقارنات.`,
+    cmpSaved: "تم الحفظ.",
+    cmpDelete: "حذف سجل التسوق والمطاعم",
+    cmpDeleteQ: "هل تريد حذف كل عمليات البحث والاختيارات المحفوظة؟ تبقى المقارنات المحفوظة. لا يمكن التراجع عن ذلك.",
+    cmpDeleteYes: "نعم، احذفه",
+    cmpDeleted: (s, e) => `تم حذف ${s} عمليات بحث و${e} اختيارات.`,
     chatTitle: "تحدّث مع كفاءة",
     chatIntro: "ابدأ محادثة لتخطيط يومك أو إضافة مهام أو طلب تجهيز شيء ما. لكل محادثة حد أقصى 3 دولارات من استخدام Claude. تُعالَج رسائلك لدى Anthropic وتُحفظ في مساحة كفاءة لديها حتى تُحذف.",
     chatStart: "ابدأ محادثة", chatSend: "إرسال", chatEnd: "إنهاء المحادثة", chatLabel: "رسالتك إلى كفاءة",
@@ -829,13 +867,14 @@ const CONSENT_COLS = "id, action_type, parameters, params_hash, summary, risk, s
 
 async function loadAll() {
   const now = new Date().toISOString();
-  const [pending, approved, history, memories, sessions, travel] = await Promise.all([
+  const [pending, approved, history, memories, sessions, travel, compare] = await Promise.all([
     db.from("consent_requests").select(CONSENT_COLS).eq("status", "pending").order("created_at", { ascending: false }),
     db.from("consent_requests").select(CONSENT_COLS).eq("status", "approved").gt("expires_at", now).order("decided_at", { ascending: false }),
     db.from("consent_requests").select(CONSENT_COLS).in("status", ["denied", "expired", "revoked", "consumed"]).order("decided_at", { ascending: false, nullsFirst: false }).limit(20),
     db.from("memory_candidates").select("id, content, category, created_at").eq("status", "pending").order("created_at", { ascending: false }),
     db.from("sessions").select("id, channel, started_at, expires_at").eq("status", "active").is("revoked_at", null).gt("expires_at", now).order("started_at", { ascending: false }),
     db.rpc("get_travel_settings"),
+    db.rpc("get_compare_prefs"),
   ]);
   loadToday();
   const failed = [pending, approved, history, memories, sessions, travel].find((r) => r.error);
@@ -848,6 +887,13 @@ async function loadAll() {
   $("memories-panel").classList.toggle("hidden", !memories.data.length);
   fill("sessions", sessions.data, sessionCard, "noSessions");
   renderTravel(travel.data || {});
+  if (!compare.error) renderCompare(compare.data || {});
+}
+
+function renderCompare(c) {
+  $("cmp-personal").checked = c.personalization !== false;
+  $("cmp-record").checked = c.recording !== false;
+  $("cmp-counts").textContent = t("cmpCounts")(c.searches ?? 0, c.events ?? 0, c.comparisons ?? 0);
 }
 
 // ---------- Views: Home (conversation + today) and Settings ----------
@@ -1452,6 +1498,42 @@ $("del-travel-yes").addEventListener("click", () => busy([$("del-travel-yes"), $
   say(t("delTravelDone"));
   await loadAll();
   $("travel-h").focus();
+}));
+
+async function saveCompare() {
+  const box = [$("cmp-personal"), $("cmp-record")];
+  box.forEach((b) => (b.disabled = true));
+  const { data, error } = await db.rpc("set_compare_prefs",
+    { p_personalization: $("cmp-personal").checked, p_recording: $("cmp-record").checked });
+  box.forEach((b) => (b.disabled = false));
+  if (error) { say(errMsg(error), true); return loadAll(); }
+  $("cmp-personal").checked = data.personalization; $("cmp-record").checked = data.recording;
+  say(t("cmpSaved"));
+}
+$("cmp-personal").addEventListener("change", saveCompare);
+$("cmp-record").addEventListener("change", saveCompare);
+
+function closeDelCmp(focus) {
+  $("del-cmp-confirm").classList.add("hidden");
+  $("del-cmp-row").classList.remove("hidden");
+  if (focus) $("del-cmp").focus();
+}
+$("del-cmp").addEventListener("click", () => {
+  $("del-cmp-row").classList.add("hidden");
+  $("del-cmp-confirm").classList.remove("hidden");
+  $("del-cmp-no").focus();   // the safe choice gets focus first
+});
+$("del-cmp-no").addEventListener("click", () => closeDelCmp(true));
+$("del-cmp-confirm").addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape") { ev.preventDefault(); closeDelCmp(true); }
+});
+$("del-cmp-yes").addEventListener("click", () => busy([$("del-cmp-yes"), $("del-cmp-no")], async () => {
+  const { data, error } = await db.rpc("delete_compare_history");
+  if (error) return say(errMsg(error), true);
+  closeDelCmp(false);
+  say(t("cmpDeleted")(data.searches, data.events));
+  await loadAll();
+  $("compare-h").focus();
 }));
 
 $("lang").addEventListener("click", async () => {
