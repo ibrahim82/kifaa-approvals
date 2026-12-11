@@ -182,6 +182,20 @@
   .gaze-kbd { margin-top: .6rem; display: grid; gap: .4rem; }
   .kbd-row { display: grid; grid-template-columns: repeat(var(--n, 10), minmax(0, 1fr)); gap: .3rem; }
   html.gaze body { padding-bottom: 6rem; } /* room for the Pause button */
+  /* Camera eye tracking */
+  .cam-box { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); padding: .8rem; margin: .6rem 0; }
+  .cam-box video { width: min(100%, 15rem); aspect-ratio: 4/3; object-fit: cover; border-radius: 10px;
+    transform: scaleX(-1); background: #000; display: block; margin: .5rem 0; }
+  .cam-box video.cam-preview-hidden { width: 1px; height: 1px; opacity: 0; position: absolute; pointer-events: none; }
+  .gaze-dot { position: fixed; z-index: 999; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;
+    border: 3px solid var(--gold); background: color-mix(in srgb, var(--gold) 35%, transparent); pointer-events: none; }
+  .cal-overlay { position: fixed; inset: 0; z-index: 1100; background: color-mix(in srgb, var(--bg) 92%, transparent); }
+  .cal-dot { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+    border: 4px solid var(--gold); background: var(--accent); }
+  .cal-dot::after { content: ""; position: absolute; inset: 14px; border-radius: 50%; background: var(--card); }
+  .cal-bar { position: absolute; inset-inline: 0; bottom: 8%; text-align: center; padding: 0 1rem; }
+  .cal-bar p { font-size: 1.2rem; font-weight: 600; }
+  html.hc .cam-box { border-width: 2px; }
   .kbd-row.ctrl { grid-template-columns: 2.4fr 1.2fr 1fr 1fr 1fr 1.4fr 1fr; }
   .kbd-sugg { display: flex; flex-wrap: wrap; gap: .4rem; min-height: 60px; }
   .kbd-sugg button { border-radius: 99px; border-color: var(--gold); background: var(--gold-soft); font-size: 1.1rem; }
@@ -516,6 +530,10 @@
             <li data-t="gaze5"></li>
           </ul>
         </div>
+        <div class="cta-row">
+          <button id="gaze-try-btn" type="button" class="primary cta" data-t="camTry"></button>
+        </div>
+        <p class="hint" data-t="camPrivacy"></p>
       </section>
       <section aria-labelledby="price-h">
         <h2 id="price-h" data-t="priceTitle" style="font-size:1.5rem"></h2>
@@ -700,7 +718,20 @@
           <label class="check"><input type="radio" name="gmode" value="off"> <span data-t="gazeOff"></span></label>
           <label class="check"><input type="radio" name="gmode" value="dwell"> <span data-t="gazeDwell"></span></label>
           <label class="check"><input type="radio" name="gmode" value="switch"> <span data-t="gazeSwitch"></span></label>
+          <label class="check"><input type="radio" name="gmode" value="camera"> <span data-t="camMode"></span></label>
         </fieldset>
+        <div id="cam-box" class="cam-box hidden">
+          <p style="margin:0" data-t="camPrivacy"></p>
+          <p id="cam-status" class="meta" role="status" aria-live="polite"></p>
+          <video id="cam-video" autoplay playsinline muted data-t-label="camPreviewLabel"></video>
+          <div class="row">
+            <button id="cam-start" type="button" class="primary"></button>
+            <button id="cam-stop" type="button" class="hidden" data-t="camStop"></button>
+            <button id="cam-calibrate" type="button" class="hidden" data-t="camCalibrate"></button>
+          </div>
+          <label class="check"><input id="cam-hide-preview" type="checkbox"> <span data-t="camHidePreview"></span></label>
+          <p class="hint" data-t="camHint"></p>
+        </div>
         <fieldset class="opts" id="gdwell-opts">
           <legend data-t="gazeDwellTime"></legend>
           <label class="check"><input type="radio" name="gdwell" value="700"> <span data-sec="0.7"></span></label>
@@ -963,6 +994,17 @@
 <p class="meta" style="text-align:center;margin:2rem 0 3rem"><a href="privacy.html" data-t="privacyLink"></a></p>
 
 <div id="dwell-ring" class="dwell-ring" hidden aria-hidden="true"></div>
+<div id="gaze-dot" class="gaze-dot" hidden aria-hidden="true"></div>
+<div id="cal-overlay" class="cal-overlay hidden" role="dialog" aria-modal="true" data-t-label="camCalTitle">
+  <div id="cal-dot" class="cal-dot" aria-hidden="true"></div>
+  <div class="cal-bar">
+    <p id="cal-text" role="status" aria-live="polite"></p>
+    <div class="row" style="justify-content:center">
+      <button id="cal-skip" type="button" data-t="camCalSkip"></button>
+      <button id="cal-cancel" type="button" data-t="cancel"></button>
+    </div>
+  </div>
+</div>
 <div id="gaze-float" class="gaze-float hidden">
   <button id="gaze-pause" type="button" aria-pressed="false"></button>
 </div>
@@ -1091,12 +1133,32 @@ const T = {
     skipChat: "Skip to chat", chatLogLabel: "Conversation with KIFAA", choicesLabel: "Answer choices",
     phrasesLabel: "Quick requests", somethingElse: "Something else…", choiceKey: "Alt+",
     gazeTitle: "Gaze and switch control",
-    gazeHelp: "Use KIFAA without a keyboard or mouse. Dwell works with an eye tracker or head mouse that moves the pointer: rest on a button and it's chosen when the ring fills. Switch scanning highlights one group of buttons at a time, then one button; press your switch (Space or Enter) to choose. These settings stay on this device.",
+    gazeHelp: "Use KIFAA without a keyboard or mouse. Dwell works with an eye tracker or head mouse that moves the pointer: rest on a button and it's chosen when the ring fills. Camera eye tracking uses this device's own camera, with your permission, entirely on-device. Switch scanning highlights one group of buttons at a time, then one button; press your switch (Space or Enter) to choose. These settings stay on this device.",
     gazeMode: "Control mode", gazeOff: "Off", gazeDwell: "Dwell (eye tracker or head mouse)", gazeSwitch: "Switch scanning (one switch)",
     gazeDwellTime: "Dwell time", gazeScanTime: "Scan speed (time on each step)", secs: (n) => (n === "1" ? "1 second" : `${n} seconds`),
     gazeSpeak: "Say each step aloud while scanning",
     gazeHint: "Approve, Deny and other important buttons need a longer dwell. After choosing, move off the button before choosing again. Use Pause to look around without choosing anything. In the chat, Keyboard opens an on-screen keyboard with word suggestions.",
     gazePause: "Pause gaze", gazeResume: "Resume gaze", gazePausedMsg: "Gaze paused. Rest on Resume gaze to continue.", gazeOnMsg: "Gaze on.",
+    camMode: "Camera eye tracking (this device's camera)", camTry: "Try camera eye tracking",
+    camPrivacy: "Your camera stays on this device. Video is never uploaded or recorded — KIFAA only works out where you are looking, here in your browser.",
+    camStart: "Turn on camera", camResume: "Tap to turn on camera", camStop: "Stop camera",
+    camCalibrate: "Calibrate (look at 5 dots)", camHidePreview: "Hide my camera preview",
+    camPreviewLabel: "Your camera preview, mirrored. It never leaves this device.",
+    camHint: "Sit facing the camera in good light. Calibrate once so the gold dot follows your eyes, then rest your gaze on a button until the ring fills. Approve and Deny need a longer look. Pause gaze lets you look around safely.",
+    camStatusOff: "Camera is off. Nothing is being watched.",
+    camStatusStarting: "Asking your browser for camera permission…",
+    camStatusLoading: "Camera on. Loading the eye-tracking model (a one-time download; your video still never leaves this device)…",
+    camStatusLooking: "Camera on. Looking for your face…",
+    camStatusTracking: "Tracking your eyes. The gold dot shows where you are looking.",
+    camStatusLost: "I can't see your face. Move into the light, facing the camera.",
+    camStatusDenied: "Camera permission was not given, so eye tracking can't start. To allow it, open your browser's site settings for this page, set Camera to Allow, then tap Turn on camera again. Dwell and Switch modes still work without a camera.",
+    camStatusNoCamera: "No camera was found on this device. You can still use Dwell with an eye tracker, or Switch scanning.",
+    camStatusLoadFail: "The eye-tracking model could not load (check your connection and try again). You can still use Dwell with an eye tracker, or Switch scanning.",
+    camStatusUnsupported: "This browser does not support camera access here. You can still use Dwell with an eye tracker, or Switch scanning.",
+    camCalTitle: "Eye-tracking calibration",
+    camCalLook: "Look at the dot and keep your head still…",
+    camCalDone: "Calibration saved on this device. The gold dot should now follow your eyes.",
+    camCalSkip: "Skip calibration", camCalSkipped: "Using the standard mapping. You can calibrate any time in Settings.",
     scanBack: "Back", scanStart: "Switch scanning on. Press your switch to choose.",
     kbdBtn: "Keyboard", kbdHide: "Hide keyboard", kbdLabel: "On-screen keyboard", kbdSugg: "Word suggestions", kbdSpace: "Space", kbdDel: "Delete",
     kbdClear: "Clear", kbdSend: "Send", kbdClose: "Close", kbdNum: "123", kbdLetters: "ABC", kbdOther: "ع",
@@ -1276,7 +1338,7 @@ const T = {
     gazeText: "KIFAA is made first for older adults and people with disabilities — not as an afterthought. If touch is hard, if text is small, if typing is tiring, there is another way to say yes and no, and your answer still counts the same.",
     gazeApprove: "Approve", gazeDeny: "Deny",
     gazeCaption: "Look to choose. The gold ring fills while you look.",
-    gaze1: "Gaze control: look at a button and a ring fills to confirm — with a longer, calmer dwell on Approve and Deny, so an important choice is never an accident.",
+    gaze1: "Gaze control — with your own camera, on-device only, or an eye tracker: look at a button and a ring fills to confirm — with a longer, calmer dwell on Approve and Deny, so an important choice is never an accident.",
     gaze2: "Single-switch scanning: one switch steps through the choices; press once to pick. Big targets, no precision needed.",
     gaze3: "Voice in Arabic dialects (UAE, Saudi, Egypt, Jordan) and English — speak to KIFAA, and let it read back to you.",
     gaze4: "Extra-large text, high contrast and plain language, in full Arabic right-to-left or English — set once, remembered.",
@@ -1453,12 +1515,32 @@ const T = {
     skipChat: "انتقل إلى المحادثة", chatLogLabel: "المحادثة مع كفاءة", choicesLabel: "خيارات الرد",
     phrasesLabel: "طلبات سريعة", somethingElse: "شيء آخر…", choiceKey: "Alt+",
     gazeTitle: "التحكم بالنظر والمفتاح",
-    gazeHelp: "استخدم كفاءة بدون لوحة مفاتيح أو فأرة. التثبيت يعمل مع جهاز تتبع العين أو فأرة الرأس التي تحرّك المؤشر: ثبّت نظرك على الزر فيُختار عندما تمتلئ الدائرة. المسح بالمفتاح يبرز مجموعة أزرار ثم زرًا واحدًا كل مرة، فاضغط مفتاحك (المسافة أو Enter) للاختيار. تبقى هذه الإعدادات على هذا الجهاز.",
+    gazeHelp: "استخدم كفاءة بدون لوحة مفاتيح أو فأرة. التثبيت يعمل مع جهاز تتبع العين أو فأرة الرأس التي تحرّك المؤشر: ثبّت نظرك على الزر فيُختار عندما تمتلئ الدائرة. تتبع العين بالكاميرا يستخدم كاميرا هذا الجهاز بإذنك، وبالكامل على الجهاز. المسح بالمفتاح يبرز مجموعة أزرار ثم زرًا واحدًا كل مرة، فاضغط مفتاحك (المسافة أو Enter) للاختيار. تبقى هذه الإعدادات على هذا الجهاز.",
     gazeMode: "طريقة التحكم", gazeOff: "متوقف", gazeDwell: "التثبيت (تتبع العين أو فأرة الرأس)", gazeSwitch: "المسح بمفتاح واحد",
     gazeDwellTime: "مدة التثبيت", gazeScanTime: "سرعة المسح (المدة على كل خطوة)", secs: (n) => `${n} ثانية`,
     gazeSpeak: "انطق كل خطوة أثناء المسح",
     gazeHint: "أزرار الموافقة والرفض والأزرار المهمة تحتاج تثبيتًا أطول. بعد الاختيار، أبعد المؤشر عن الزر قبل اختيار جديد. استخدم الإيقاف المؤقت لتنظر حولك دون اختيار شيء. في المحادثة، يفتح زر لوحة المفاتيح لوحة على الشاشة مع اقتراحات للكلمات.",
     gazePause: "إيقاف النظر مؤقتًا", gazeResume: "استئناف النظر", gazePausedMsg: "تم إيقاف النظر مؤقتًا. ثبّت على «استئناف النظر» للمتابعة.", gazeOnMsg: "النظر مفعّل.",
+    camMode: "تتبع العين بالكاميرا (كاميرا هذا الجهاز)", camTry: "جرّب تتبع العين بالكاميرا",
+    camPrivacy: "تبقى الكاميرا على هذا الجهاز. لا يُرفع الفيديو ولا يُسجَّل أبدًا — كفاءة يحسب فقط أين تنظر، هنا في متصفحك.",
+    camStart: "تشغيل الكاميرا", camResume: "اضغط لتشغيل الكاميرا", camStop: "إيقاف الكاميرا",
+    camCalibrate: "المعايرة (انظر إلى ٥ نقاط)", camHidePreview: "إخفاء معاينة الكاميرا",
+    camPreviewLabel: "معاينة الكاميرا، معكوسة كالمرآة. لا تغادر هذا الجهاز أبدًا.",
+    camHint: "اجلس مواجهًا للكاميرا في إضاءة جيدة. عايِر مرة واحدة لتلحق النقطة الذهبية بعينيك، ثم ثبّت نظرك على الزر حتى تمتلئ الحلقة. الموافقة والرفض يحتاجان نظرة أطول. إيقاف النظر مؤقتًا يتيح لك النظر حولك بأمان.",
+    camStatusOff: "الكاميرا متوقفة. لا شيء يُراقَب.",
+    camStatusStarting: "نطلب إذن الكاميرا من متصفحك…",
+    camStatusLoading: "الكاميرا تعمل. جارٍ تحميل نموذج تتبع العين (تنزيل لمرة واحدة؛ فيديوك لا يغادر هذا الجهاز أبدًا)…",
+    camStatusLooking: "الكاميرا تعمل. نبحث عن وجهك…",
+    camStatusTracking: "نتتبع عينيك. النقطة الذهبية تُظهر أين تنظر.",
+    camStatusLost: "لا أرى وجهك. اقترب من الضوء وواجه الكاميرا.",
+    camStatusDenied: "لم يُمنح إذن الكاميرا، فلا يمكن بدء تتبع العين. للسماح، افتح إعدادات الموقع في متصفحك لهذه الصفحة واجعل الكاميرا «سماح»، ثم اضغط تشغيل الكاميرا مجددًا. وضعا التثبيت والمفتاح يعملان دون كاميرا.",
+    camStatusNoCamera: "لم نجد كاميرا في هذا الجهاز. يمكنك استخدام التثبيت مع جهاز تتبع عين، أو المسح بمفتاح واحد.",
+    camStatusLoadFail: "تعذّر تحميل نموذج تتبع العين (تحقق من اتصالك وحاول مجددًا). يمكنك استخدام التثبيت مع جهاز تتبع عين، أو المسح بمفتاح واحد.",
+    camStatusUnsupported: "هذا المتصفح لا يدعم الكاميرا هنا. يمكنك استخدام التثبيت مع جهاز تتبع عين، أو المسح بمفتاح واحد.",
+    camCalTitle: "معايرة تتبع العين",
+    camCalLook: "انظر إلى النقطة وأبقِ رأسك ثابتًا…",
+    camCalDone: "حُفظت المعايرة على هذا الجهاز. يجب أن تلحق النقطة الذهبية بعينيك الآن.",
+    camCalSkip: "تخطي المعايرة", camCalSkipped: "نستخدم الربط القياسي. يمكنك المعايرة في أي وقت من الإعدادات.",
     scanBack: "رجوع", scanStart: "المسح بالمفتاح مفعّل. اضغط مفتاحك للاختيار.",
     kbdBtn: "لوحة المفاتيح", kbdHide: "إخفاء لوحة المفاتيح", kbdLabel: "لوحة مفاتيح على الشاشة", kbdSugg: "اقتراحات الكلمات", kbdSpace: "مسافة", kbdDel: "حذف",
     kbdClear: "مسح الكل", kbdSend: "إرسال", kbdClose: "إغلاق", kbdNum: "123", kbdLetters: "أبج", kbdOther: "EN",
@@ -1637,7 +1719,7 @@ const T = {
     gazeText: "صُنع كفاءة أولًا لكبار السن وللأشخاص ذوي الإعاقة — لا كإضافة لاحقة. إن كان اللمس صعبًا، أو النص صغيرًا، أو الكتابة متعبة، فهناك طريقة أخرى لتقول نعم ولا، ويبقى جوابك بنفس القيمة.",
     gazeApprove: "موافقة", gazeDeny: "رفض",
     gazeCaption: "انظر لتختار. تمتلئ الحلقة الذهبية وأنت تنظر.",
-    gaze1: "التحكم بالنظر: انظر إلى الزر فتمتلئ حلقة للتأكيد — مع انتظار أطول وأهدأ على زرّي الموافقة والرفض، حتى لا يكون الاختيار المهم صدفة أبدًا.",
+    gaze1: "التحكم بالنظر — بكاميرتك أنت، على الجهاز فقط، أو بجهاز تتبع عين: انظر إلى الزر فتمتلئ حلقة للتأكيد — مع انتظار أطول وأهدأ على زرّي الموافقة والرفض، حتى لا يكون الاختيار المهم صدفة أبدًا.",
     gaze2: "المسح بمفتاح واحد: مفتاح واحد يتنقل بين الخيارات، وضغطة واحدة تختار. أهداف كبيرة دون حاجة إلى دقة.",
     gaze3: "صوت باللهجات العربية (الإمارات والسعودية ومصر والأردن) والإنجليزية — تحدّث إلى كفاءة، ودعه يقرأ لك.",
     gaze4: "نص كبير جدًا وتباين عالٍ ولغة بسيطة، بعربية كاملة من اليمين لليسار أو بالإنجليزية — اضبطها مرة وتُحفظ.",
@@ -3875,8 +3957,8 @@ db.auth.onAuthStateChange((_event, session) => { setTimeout(() => showFor(sessio
 const GAZE_DEFAULT = { mode: "off", dwell: 1000, scan: 1500, speak: false };
 let gaze = { ...GAZE_DEFAULT };
 try { gaze = { ...gaze, ...JSON.parse(localStorage.getItem("kifaa-gaze") || "{}") }; } catch { /* ignore */ }
-if (!["off", "dwell", "switch"].includes(gaze.mode)) gaze.mode = "off";
-const gz = { paused: false };
+if (!["off", "dwell", "camera", "switch"].includes(gaze.mode)) gaze.mode = "off";
+const gz = { paused: false, calibrating: false };
 const TARGETS = "button, a[href], summary, label.check, textarea";
 const isSlow = (n) => n.matches(".danger, .confirm-box button.primary"); // approvals and deletions need a longer dwell
 
@@ -3893,6 +3975,7 @@ function usable(n) {
 function gazeTarget(node) {
   const n = node && node.closest ? node.closest(TARGETS) : null;
   if (!n || !usable(n)) return null;
+  if (gz.calibrating) return null;                    // looking at calibration dots chooses nothing
   if (gz.paused && n.id !== "gaze-pause") return null;
   return n;
 }
@@ -3910,9 +3993,8 @@ function dwellReset() {
   dw.el = null; dw.lost = 0;
   $("dwell-ring").hidden = true;
 }
-document.addEventListener("pointermove", (ev) => {
-  if (gaze.mode !== "dwell" || ev.pointerType === "touch") return;
-  dw.x = ev.clientX; dw.y = ev.clientY;
+function dwellMove(x, y) {
+  dw.x = x; dw.y = y;
   // After a choice, the pointer must move away a little before anything can be chosen again,
   // so a button that appears under a resting pointer (like a confirmation) is never chosen by accident.
   if (!dw.armed && Math.hypot(dw.x - dw.ax, dw.y - dw.ay) > 24) dw.armed = true;
@@ -3929,10 +4011,14 @@ document.addEventListener("pointermove", (ev) => {
     n.classList.add("dwelling");
     if (!dw.raf) dw.raf = requestAnimationFrame(dwellTick);
   }
+}
+document.addEventListener("pointermove", (ev) => {
+  if (gaze.mode !== "dwell" || ev.pointerType === "touch") return;
+  dwellMove(ev.clientX, ev.clientY);
 }, { passive: true });
 function dwellTick(now) {
   dw.raf = 0;
-  if (gaze.mode !== "dwell" || !dw.el || !dw.el.isConnected || !usable(dw.el)) { dwellReset(); return; }
+  if ((gaze.mode !== "dwell" && gaze.mode !== "camera") || !dw.el || !dw.el.isConnected || !usable(dw.el)) { dwellReset(); return; }
   const p = Math.min(1, Math.max(0, (now - dw.start) / dw.need));
   const ring = $("dwell-ring");
   ring.hidden = false;
@@ -4183,11 +4269,210 @@ function closeKbd() {
 }
 $("kbd-btn").addEventListener("click", () => (kb.open ? closeKbd() : openKbd()));
 
+
+// --- camera eye tracking (on-device only) ---
+// The camera opens ONLY from a user tap: choosing the Camera mode, the Turn on camera
+// button, or the landing Try button. A saved camera mode never auto-opens it on load;
+// it shows "Tap to turn on camera" instead. Video is processed in this browser tab by
+// MediaPipe Face Landmarker (iris landmarks); frames are never uploaded or recorded.
+const cam = { stream: null, landmarker: null, loading: null, raf: 0, lastTs: 0, lastDetect: 0,
+              statusKey: "camStatusOff", feature: null, smooth: null, lostSince: 0, cal: null, calibrating: null };
+try { cam.cal = JSON.parse(localStorage.getItem("kifaa-gaze-cal") || "null"); } catch { /* ignore */ }
+function camStatus(key) {
+  cam.statusKey = key;
+  $("cam-status").textContent = t(key);
+  const running = !!cam.stream;
+  $("cam-start").classList.toggle("hidden", running);
+  $("cam-start").textContent = t(gaze.mode === "camera" && !running && cam.everStarted ? "camResume" : "camStart");
+  $("cam-stop").classList.toggle("hidden", !running);
+  $("cam-calibrate").classList.toggle("hidden", !running);
+}
+async function loadFaceLandmarker() {
+  if (cam.landmarker) return cam.landmarker;
+  if (!cam.loading) cam.loading = (async () => {
+    const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+    const fileset = await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+    const opts = (delegate) => ({ baseOptions: { delegate,
+      modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task" },
+      runningMode: "VIDEO", numFaces: 1 });
+    try { return await vision.FaceLandmarker.createFromOptions(fileset, opts("GPU")); }
+    catch { return await vision.FaceLandmarker.createFromOptions(fileset, opts("CPU")); }
+  })();
+  try { cam.landmarker = await cam.loading; } catch (e) { cam.loading = null; throw e; }
+  return cam.landmarker;
+}
+async function startCamera() {           // call ONLY from a user-gesture handler
+  if (cam.stream) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camStatus("camStatusUnsupported"); return; }
+  camStatus("camStatusStarting");
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+  } catch (e) {
+    camStatus(e && (e.name === "NotAllowedError" || e.name === "SecurityError") ? "camStatusDenied"
+      : e && (e.name === "NotFoundError" || e.name === "OverconstrainedError") ? "camStatusNoCamera" : "camStatusDenied");
+    return;
+  }
+  if (gaze.mode !== "camera") { stream.getTracks().forEach((tr) => tr.stop()); return; } // mode changed while asking
+  cam.stream = stream; cam.everStarted = true;
+  const video = $("cam-video");
+  video.srcObject = stream;
+  try { await video.play(); } catch { /* autoplay of a muted preview is allowed; tracking retries each frame */ }
+  camStatus("camStatusLoading");
+  try { await loadFaceLandmarker(); }
+  catch { stopCamera(); camStatus("camStatusLoadFail"); return; }
+  if (!cam.stream) return;               // stopped while the model loaded
+  camStatus("camStatusLooking");
+  cam.lastTs = 0; cam.smooth = null; cam.lostSince = 0;
+  if (!cam.raf) cam.raf = requestAnimationFrame(camLoop);
+}
+function stopCamera() {
+  if (cam.stream) cam.stream.getTracks().forEach((tr) => tr.stop());
+  cam.stream = null;
+  cancelAnimationFrame(cam.raf); cam.raf = 0;
+  $("cam-video").srcObject = null;
+  $("gaze-dot").hidden = true;
+  cam.feature = null; cam.smooth = null;
+  endCalibration(false);
+  dwellReset();
+  camStatus("camStatusOff");
+}
+// Iris position inside each eye -> a feature point. Camera faces the user, so looking
+// to the user's left moves the iris to the image right: x is inverted for the screen.
+function gazeFeature(lm) {
+  const eye = (iris, a, b, top, bot) => {
+    const x0 = Math.min(lm[a].x, lm[b].x), x1 = Math.max(lm[a].x, lm[b].x);
+    const y0 = Math.min(lm[top].y, lm[bot].y), y1 = Math.max(lm[top].y, lm[bot].y);
+    if (x1 - x0 < 0.01 || y1 - y0 < 0.005) return null;
+    return { x: (lm[iris].x - x0) / (x1 - x0), y: (lm[iris].y - y0) / (y1 - y0) };
+  };
+  const l = eye(468, 33, 133, 159, 145), r = eye(473, 362, 263, 386, 374);
+  if (!l || !r) return null;
+  return { x: 1 - (l.x + r.x) / 2, y: (l.y + r.y) / 2 };
+}
+function featureToScreen(f) {
+  let nx, ny;
+  if (cam.cal) { nx = cam.cal.a * f.x + cam.cal.b * f.y + cam.cal.c; ny = cam.cal.d * f.x + cam.cal.e * f.y + cam.cal.f; }
+  else { nx = (f.x - 0.5) * 3.2 + 0.5; ny = (f.y - 0.5) * 3.6 + 0.5; }
+  return { x: Math.min(innerWidth - 4, Math.max(4, nx * innerWidth)),
+           y: Math.min(innerHeight - 4, Math.max(4, ny * innerHeight)) };
+}
+function camLoop(now) {
+  cam.raf = 0;
+  if (!cam.stream || gaze.mode !== "camera") return;
+  cam.raf = requestAnimationFrame(camLoop);
+  const video = $("cam-video");
+  if (video.readyState < 2 || now - cam.lastDetect < 33) return;   // ~30 fps is plenty for dwell
+  cam.lastDetect = now;
+  let result;
+  try { result = cam.landmarker.detectForVideo(video, now); } catch { return; }
+  const lm = result && result.faceLandmarks && result.faceLandmarks[0];
+  const f = lm && lm.length > 477 ? gazeFeature(lm) : null;
+  if (!f) {
+    if (!cam.lostSince) cam.lostSince = now;
+    if (now - cam.lostSince > 700) { camStatus("camStatusLost"); $("gaze-dot").hidden = true; dwellReset(); }
+    return;
+  }
+  cam.lostSince = 0; cam.feature = f;
+  if (cam.statusKey !== "camStatusTracking") camStatus("camStatusTracking");
+  if (cam.calibrating) { calSample(f, now); return; }
+  const pt = featureToScreen(f);
+  cam.smooth = cam.smooth ? { x: cam.smooth.x + (pt.x - cam.smooth.x) * 0.35, y: cam.smooth.y + (pt.y - cam.smooth.y) * 0.35 } : pt;
+  const dot = $("gaze-dot");
+  dot.hidden = false; dot.style.left = cam.smooth.x + "px"; dot.style.top = cam.smooth.y + "px";
+  if (!dw.armed && Math.hypot(cam.smooth.x - dw.ax, cam.smooth.y - dw.ay) > 24) dw.armed = true;
+  dwellMove(cam.smooth.x, cam.smooth.y);   // same dwell times; longer on Approve/Deny via isSlow
+}
+// --- 5-point calibration: look at each dot; features are averaged, then an affine
+// feature->screen mapping is fitted by least squares and kept on this device only.
+const CAL_POINTS = [[0.5, 0.5], [0.08, 0.12], [0.92, 0.12], [0.08, 0.88], [0.92, 0.88]];
+function startCalibration() {
+  if (!cam.stream) return;
+  gz.calibrating = true; dwellReset(); $("gaze-dot").hidden = true;
+  cam.calibrating = { i: 0, samples: [], pairs: [], since: performance.now() };
+  $("cal-overlay").classList.remove("hidden");
+  calShow();
+}
+function calShow() {
+  const c = cam.calibrating; if (!c) return;
+  const [x, y] = CAL_POINTS[c.i];
+  const dot = $("cal-dot");
+  dot.style.left = x * 100 + "%"; dot.style.top = y * 100 + "%";
+  $("cal-text").textContent = t("camCalLook") + " (" + (c.i + 1) + "/5)";
+  c.samples = []; c.since = performance.now();
+}
+function calSample(f, now) {
+  const c = cam.calibrating; if (!c) return;
+  if (now - c.since < 700) return;                    // settle on the dot first
+  c.samples.push(f);
+  if (now - c.since < 1700 || c.samples.length < 8) return;
+  const avg = c.samples.reduce((a, s2) => ({ x: a.x + s2.x / c.samples.length, y: a.y + s2.y / c.samples.length }), { x: 0, y: 0 });
+  c.pairs.push({ f: avg, s: { x: CAL_POINTS[c.i][0], y: CAL_POINTS[c.i][1] } });
+  c.i += 1;
+  if (c.i < CAL_POINTS.length) { calShow(); return; }
+  const cal = fitAffine(c.pairs);
+  endCalibration(false);
+  if (cal) {
+    cam.cal = cal;
+    try { localStorage.setItem("kifaa-gaze-cal", JSON.stringify(cal)); } catch { /* ignore */ }
+    cam.smooth = null; camStatus("camCalDone"); gazeSay(t("camCalDone"));
+  }
+}
+function fitAffine(pairs) {
+  // Least squares for [a b c] and [d e f]: screen = M . [fx, fy, 1]
+  const solve = (vals) => {
+    const A = [[0,0,0],[0,0,0],[0,0,0]], v = [0,0,0];
+    for (const { f, s: sc } of pairs) {
+      const row = [f.x, f.y, 1], target = vals(sc);
+      for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) A[i][j] += row[i] * row[j]; v[i] += row[i] * target; }
+    }
+    for (let i = 0; i < 3; i++) {                     // Gaussian elimination with pivoting
+      let piv = i; for (let r2 = i + 1; r2 < 3; r2++) if (Math.abs(A[r2][i]) > Math.abs(A[piv][i])) piv = r2;
+      if (Math.abs(A[piv][i]) < 1e-9) return null;
+      [A[i], A[piv]] = [A[piv], A[i]]; [v[i], v[piv]] = [v[piv], v[i]];
+      for (let r2 = i + 1; r2 < 3; r2++) { const k = A[r2][i] / A[i][i];
+        for (let j = i; j < 3; j++) A[r2][j] -= k * A[i][j]; v[r2] -= k * v[i]; }
+    }
+    const x = [0,0,0];
+    for (let i = 2; i >= 0; i--) { let sum = v[i]; for (let j = i + 1; j < 3; j++) sum -= A[i][j] * x[j]; x[i] = sum / A[i][i]; }
+    return x;
+  };
+  const xs = solve((sc) => sc.x), ys = solve((sc) => sc.y);
+  if (!xs || !ys || ![...xs, ...ys].every(Number.isFinite)) return null;
+  return { a: xs[0], b: xs[1], c: xs[2], d: ys[0], e: ys[1], f: ys[2] };
+}
+function endCalibration(skipped) {
+  if (!cam.calibrating && !gz.calibrating) return;
+  cam.calibrating = null; gz.calibrating = false;
+  $("cal-overlay").classList.add("hidden");
+  if (skipped) { cam.cal = null; try { localStorage.removeItem("kifaa-gaze-cal"); } catch { /* ignore */ }
+    cam.smooth = null; camStatus("camCalSkipped"); gazeSay(t("camCalSkipped")); }
+}
+$("cam-start").addEventListener("click", startCamera);
+$("cam-stop").addEventListener("click", stopCamera);
+$("cam-calibrate").addEventListener("click", startCalibration);
+$("cal-skip").addEventListener("click", () => endCalibration(true));
+$("cal-cancel").addEventListener("click", () => endCalibration(false));
+$("cam-hide-preview").addEventListener("change", (e) => {
+  gaze.hidePreview = e.target.checked;
+  $("cam-video").classList.toggle("cam-preview-hidden", !!gaze.hidePreview);
+  localStorage.setItem("kifaa-gaze", JSON.stringify(gaze));
+});
+$("gaze-try-btn").addEventListener("click", () => {
+  showView("settings");
+  $("gaze-settings").scrollIntoView({ block: "start" });
+  const radio = document.querySelector('input[name="gmode"][value="camera"]');
+  if (gaze.mode !== "camera") { radio.checked = true; radio.dispatchEvent(new Event("change", { bubbles: true })); }
+  else if (!cam.stream) startCamera();
+});
+window.addEventListener("pagehide", () => { if (cam.stream) cam.stream.getTracks().forEach((tr) => tr.stop()); });
+
 // --- settings
 function gazeRelabel() {
   document.querySelectorAll("[data-sec]").forEach((s) => { s.textContent = t("secs")(lang === "ar" ? s.dataset.sec.replace(".", "٫") : s.dataset.sec); });
   $("gaze-pause").textContent = t(gz.paused ? "gazeResume" : "gazePause");
   $("gaze-pause").setAttribute("aria-pressed", String(gz.paused));
+  camStatus(cam.statusKey);
   if ($("kbd-btn")) $("kbd-btn").textContent = t(kb.open ? "kbdHide" : "kbdBtn");
   if (kb.open) renderKbd();
 }
@@ -4198,18 +4483,27 @@ function applyGaze() {
   document.querySelectorAll('input[name="gdwell"]').forEach((r) => { r.checked = Number(r.value) === gaze.dwell; });
   document.querySelectorAll('input[name="gscan"]').forEach((r) => { r.checked = Number(r.value) === gaze.scan; });
   $("gaze-speak").checked = !!gaze.speak; $("gaze-speak").disabled = !tts.ok;
-  $("gdwell-opts").classList.toggle("hidden", gaze.mode !== "dwell");
+  $("gdwell-opts").classList.toggle("hidden", gaze.mode !== "dwell" && gaze.mode !== "camera");
+  $("cam-box").classList.toggle("hidden", gaze.mode !== "camera");
+  $("cam-hide-preview").checked = !!gaze.hidePreview;
+  $("cam-video").classList.toggle("cam-preview-hidden", !!gaze.hidePreview);
+  if (gaze.mode !== "camera" && cam.stream) stopCamera();   // leaving camera mode stops the camera
+  if (gaze.mode === "camera" && !cam.stream) camStatus(cam.statusKey === "camStatusTracking" ? "camStatusOff" : cam.statusKey);
   $("gscan-opts").classList.toggle("hidden", gaze.mode !== "switch");
   $("gspeak-row").classList.toggle("hidden", gaze.mode !== "switch");
   $("kbd-btn").classList.toggle("hidden", !on);
   if (!on && kb.open) closeKbd();
-  $("gaze-float").classList.toggle("hidden", gaze.mode !== "dwell");
-  if (gaze.mode !== "dwell") { gz.paused = false; dwellReset(); }
+  $("gaze-float").classList.toggle("hidden", gaze.mode !== "dwell" && gaze.mode !== "camera");
+  if (gaze.mode !== "dwell" && gaze.mode !== "camera") { gz.paused = false; dwellReset(); }
   if (gaze.mode === "switch") { if (!sc.on) scanStart(); } else scanStop();
   gazeRelabel();
 }
 function saveGaze() { localStorage.setItem("kifaa-gaze", JSON.stringify(gaze)); applyGaze(); }
-document.querySelectorAll('input[name="gmode"]').forEach((r) => r.addEventListener("change", () => { if (r.checked) { gaze.mode = r.value; saveGaze(); } }));
+document.querySelectorAll('input[name="gmode"]').forEach((r) => r.addEventListener("change", () => {
+  if (!r.checked) return;
+  gaze.mode = r.value; saveGaze();
+  if (gaze.mode === "camera") startCamera();        // this tap is the permission gesture
+}));
 document.querySelectorAll('input[name="gdwell"]').forEach((r) => r.addEventListener("change", () => { if (r.checked) { gaze.dwell = Number(r.value); saveGaze(); } }));
 document.querySelectorAll('input[name="gscan"]').forEach((r) => r.addEventListener("change", () => { if (r.checked) { gaze.scan = Number(r.value); saveGaze(); } }));
 $("gaze-speak").addEventListener("change", (e) => { gaze.speak = e.target.checked; saveGaze(); });
