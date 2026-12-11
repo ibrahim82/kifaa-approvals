@@ -158,6 +158,30 @@
   .phrases button { min-height: 44px; border-radius: 99px; padding: .35rem .95rem; border-color: var(--gold); background: var(--gold-soft); }
   .chat-approvals .card { border: 2px solid var(--warn); }
   .chat-approvals h3.group { font-size: 1rem; margin: .75rem 0 .5rem; }
+  /* Gaze and switch control */
+  html.gaze button, html.gaze summary { min-height: 60px; }
+  html.gaze .choices button { min-height: 76px; font-size: 1.12rem; }
+  html.gaze .check { min-height: 60px; }
+  .dwelling { outline: 4px solid var(--gold) !important; outline-offset: 2px; }
+  .dwell-ring { position: fixed; z-index: 1000; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%;
+    pointer-events: none; background: conic-gradient(var(--accent) calc(var(--p, 0) * 1turn), color-mix(in srgb, var(--accent) 20%, transparent) 0);
+    -webkit-mask: radial-gradient(circle, transparent 14px, #000 15px); mask: radial-gradient(circle, transparent 14px, #000 15px); }
+  .scan-hl { outline: 5px solid var(--gold) !important; outline-offset: 3px; border-radius: 12px;
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--gold) 28%, transparent) !important; }
+  .scan-back { outline: 5px dashed var(--gold) !important; outline-offset: 4px; border-radius: 12px; }
+  .gaze-float { position: fixed; z-index: 900; inset-block-end: 1rem; inset-inline-end: 1rem; display: flex; gap: .5rem; align-items: center; }
+  .gaze-float button { min-height: 64px; min-width: 9rem; box-shadow: 0 4px 14px rgba(0,0,0,.18); background: var(--card); }
+  .gaze-float button[aria-pressed="true"] { background: var(--gold); color: #fff; border-color: var(--gold); }
+  .scan-label { position: fixed; z-index: 900; inset-block-end: 1rem; inset-inline-start: 1rem; max-width: 60vw; padding: .55rem .9rem;
+    border-radius: 10px; background: var(--ink); color: var(--card); font-weight: 600; font-size: 1.1rem; }
+  .gaze-kbd { margin-top: .6rem; display: grid; gap: .4rem; }
+  .kbd-row { display: grid; grid-template-columns: repeat(var(--n, 10), minmax(0, 1fr)); gap: .3rem; }
+  html.gaze body { padding-bottom: 6rem; } /* room for the Pause button */
+  .kbd-row.ctrl { grid-template-columns: 2.4fr 1.2fr 1fr 1fr 1fr 1.4fr 1fr; }
+  .kbd-sugg { display: flex; flex-wrap: wrap; gap: .4rem; min-height: 60px; }
+  .kbd-sugg button { border-radius: 99px; border-color: var(--gold); background: var(--gold-soft); font-size: 1.1rem; }
+  button.kbd-key { min-height: 64px; padding: 0 .2rem; font-size: 1.35rem; }
+  button.kbd-key.small { font-size: 1rem; }
   .composer { margin-top: .5rem; padding: .6rem; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
   #chat-input { width: 100%; font: inherit; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 12px;
                 background: var(--card); color: inherit; resize: vertical; min-height: 3.2rem; }
@@ -325,8 +349,13 @@
           <div class="row">
             <button id="mic" type="button" class="mic hidden" aria-pressed="false"></button>
             <button id="chat-send" type="submit" class="primary" data-t="chatSend"></button>
+            <button id="kbd-btn" type="button" class="hidden" aria-expanded="false" aria-controls="gaze-kbd" data-t="kbdBtn"></button>
             <button id="stop-reading" type="button" class="hidden" data-t="stopReading"></button>
             <button id="chat-end" type="button" data-t="chatEnd"></button>
+          </div>
+          <div id="gaze-kbd" class="gaze-kbd hidden" role="group" data-t-label="kbdLabel">
+            <div id="kbd-sugg" class="kbd-sugg" role="group" data-t-label="kbdSugg"></div>
+            <div id="kbd-rows"></div>
           </div>
           <p id="mic-state" class="meta" role="status"></p>
           <div id="voice-consent" class="confirm-box hidden" role="group">
@@ -386,6 +415,33 @@
         <label class="check"><input id="opt-plain" type="checkbox"> <span data-t="optPlain"></span></label>
         <p class="hint" data-t="optPlainHelp"></p>
         <p id="prefs-note" class="hint" role="status"></p>
+      </section>
+
+      <section id="gaze-settings" class="panel" aria-labelledby="gaze-h">
+        <h2 id="gaze-h" data-t="gazeTitle" tabindex="-1"></h2>
+        <p class="meta" data-t="gazeHelp"></p>
+        <fieldset class="opts">
+          <legend data-t="gazeMode"></legend>
+          <label class="check"><input type="radio" name="gmode" value="off"> <span data-t="gazeOff"></span></label>
+          <label class="check"><input type="radio" name="gmode" value="dwell"> <span data-t="gazeDwell"></span></label>
+          <label class="check"><input type="radio" name="gmode" value="switch"> <span data-t="gazeSwitch"></span></label>
+        </fieldset>
+        <fieldset class="opts" id="gdwell-opts">
+          <legend data-t="gazeDwellTime"></legend>
+          <label class="check"><input type="radio" name="gdwell" value="700"> <span data-sec="0.7"></span></label>
+          <label class="check"><input type="radio" name="gdwell" value="1000"> <span data-sec="1"></span></label>
+          <label class="check"><input type="radio" name="gdwell" value="1500"> <span data-sec="1.5"></span></label>
+          <label class="check"><input type="radio" name="gdwell" value="2000"> <span data-sec="2"></span></label>
+        </fieldset>
+        <fieldset class="opts" id="gscan-opts">
+          <legend data-t="gazeScanTime"></legend>
+          <label class="check"><input type="radio" name="gscan" value="1000"> <span data-sec="1"></span></label>
+          <label class="check"><input type="radio" name="gscan" value="1500"> <span data-sec="1.5"></span></label>
+          <label class="check"><input type="radio" name="gscan" value="2000"> <span data-sec="2"></span></label>
+          <label class="check"><input type="radio" name="gscan" value="3000"> <span data-sec="3"></span></label>
+        </fieldset>
+        <label class="check" id="gspeak-row"><input id="gaze-speak" type="checkbox"> <span data-t="gazeSpeak"></span></label>
+        <p class="hint" data-t="gazeHint"></p>
       </section>
 
       <section id="voice-settings" class="panel" aria-labelledby="voice-h">
@@ -565,6 +621,12 @@
   </div>
 </main>
 
+<div id="dwell-ring" class="dwell-ring" hidden aria-hidden="true"></div>
+<div id="gaze-float" class="gaze-float hidden">
+  <button id="gaze-pause" type="button" aria-pressed="false"></button>
+</div>
+<div id="scan-label" class="scan-label hidden" aria-hidden="true"></div>
+<p id="gaze-announce" class="sr-only" aria-live="polite"></p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 "use strict";
@@ -675,6 +737,17 @@ const T = {
     chatError: "Something went wrong talking to KIFAA. Try again.", chatSignedOut: "You're signed out.",
     skipChat: "Skip to chat", chatLogLabel: "Conversation with KIFAA", choicesLabel: "Answer choices",
     phrasesLabel: "Quick requests", somethingElse: "Something else…", choiceKey: "Alt+",
+    gazeTitle: "Gaze and switch control",
+    gazeHelp: "Use KIFAA without a keyboard or mouse. Dwell works with an eye tracker or head mouse that moves the pointer: rest on a button and it's chosen when the ring fills. Switch scanning highlights one group of buttons at a time, then one button; press your switch (Space or Enter) to choose. These settings stay on this device.",
+    gazeMode: "Control mode", gazeOff: "Off", gazeDwell: "Dwell (eye tracker or head mouse)", gazeSwitch: "Switch scanning (one switch)",
+    gazeDwellTime: "Dwell time", gazeScanTime: "Scan speed (time on each step)", secs: (n) => (n === "1" ? "1 second" : `${n} seconds`),
+    gazeSpeak: "Say each step aloud while scanning",
+    gazeHint: "Approve, Deny and other important buttons need a longer dwell. After choosing, move off the button before choosing again. Use Pause to look around without choosing anything. In the chat, Keyboard opens an on-screen keyboard with word suggestions.",
+    gazePause: "Pause gaze", gazeResume: "Resume gaze", gazePausedMsg: "Gaze paused. Rest on Resume gaze to continue.", gazeOnMsg: "Gaze on.",
+    scanBack: "Back", scanStart: "Switch scanning on. Press your switch to choose.",
+    kbdBtn: "Keyboard", kbdHide: "Hide keyboard", kbdLabel: "On-screen keyboard", kbdSugg: "Word suggestions", kbdSpace: "Space", kbdDel: "Delete",
+    kbdClear: "Clear", kbdSend: "Send", kbdClose: "Close", kbdNum: "123", kbdLetters: "ABC", kbdOther: "ع",
+    kbdQuick: ["yes", "no", "thanks", "please"],
     chatKeys: "Enter sends, Shift+Enter adds a line. Alt+M jumps here, Alt+V speaks, Alt+R reads the last reply, Alt+1 to Alt+4 pick an answer, Esc cancels an approval or stops reading.",
     chatReplied: "KIFAA replied:", choicesReady: "answer choices below. Press Alt+1 for the first.",
     chatSending: "Sent. KIFAA is working on it.",
@@ -853,6 +926,17 @@ const T = {
     chatError: "حدث خطأ أثناء التواصل مع كفاءة. حاول مرة أخرى.", chatSignedOut: "أنت غير مسجّل الدخول.",
     skipChat: "انتقل إلى المحادثة", chatLogLabel: "المحادثة مع كفاءة", choicesLabel: "خيارات الرد",
     phrasesLabel: "طلبات سريعة", somethingElse: "شيء آخر…", choiceKey: "Alt+",
+    gazeTitle: "التحكم بالنظر والمفتاح",
+    gazeHelp: "استخدم كفاءة بدون لوحة مفاتيح أو فأرة. التثبيت يعمل مع جهاز تتبع العين أو فأرة الرأس التي تحرّك المؤشر: ثبّت نظرك على الزر فيُختار عندما تمتلئ الدائرة. المسح بالمفتاح يبرز مجموعة أزرار ثم زرًا واحدًا كل مرة، فاضغط مفتاحك (المسافة أو Enter) للاختيار. تبقى هذه الإعدادات على هذا الجهاز.",
+    gazeMode: "طريقة التحكم", gazeOff: "متوقف", gazeDwell: "التثبيت (تتبع العين أو فأرة الرأس)", gazeSwitch: "المسح بمفتاح واحد",
+    gazeDwellTime: "مدة التثبيت", gazeScanTime: "سرعة المسح (المدة على كل خطوة)", secs: (n) => `${n} ثانية`,
+    gazeSpeak: "انطق كل خطوة أثناء المسح",
+    gazeHint: "أزرار الموافقة والرفض والأزرار المهمة تحتاج تثبيتًا أطول. بعد الاختيار، أبعد المؤشر عن الزر قبل اختيار جديد. استخدم الإيقاف المؤقت لتنظر حولك دون اختيار شيء. في المحادثة، يفتح زر لوحة المفاتيح لوحة على الشاشة مع اقتراحات للكلمات.",
+    gazePause: "إيقاف النظر مؤقتًا", gazeResume: "استئناف النظر", gazePausedMsg: "تم إيقاف النظر مؤقتًا. ثبّت على «استئناف النظر» للمتابعة.", gazeOnMsg: "النظر مفعّل.",
+    scanBack: "رجوع", scanStart: "المسح بالمفتاح مفعّل. اضغط مفتاحك للاختيار.",
+    kbdBtn: "لوحة المفاتيح", kbdHide: "إخفاء لوحة المفاتيح", kbdLabel: "لوحة مفاتيح على الشاشة", kbdSugg: "اقتراحات الكلمات", kbdSpace: "مسافة", kbdDel: "حذف",
+    kbdClear: "مسح الكل", kbdSend: "إرسال", kbdClose: "إغلاق", kbdNum: "123", kbdLetters: "أبج", kbdOther: "EN",
+    kbdQuick: ["نعم", "لا", "شكرًا", "من فضلك"],
     chatKeys: "Enter للإرسال، و Shift+Enter لسطر جديد. Alt+M للانتقال إلى هنا، و Alt+V للتحدث، و Alt+R لقراءة آخر رد، و Alt+1 حتى Alt+4 لاختيار رد، و Esc لإلغاء الموافقة أو إيقاف القراءة.",
     chatReplied: "ردّ كفاءة:", choicesReady: "خيارات للرد بالأسفل. اضغط Alt+1 للخيار الأول.",
     chatSending: "أُرسلت. كفاءة يعمل على طلبك.",
@@ -952,6 +1036,7 @@ function applyLang() {
   if (typeof micLabel === "function" && $("mic")) { micLabel(); if (!voice.sttLang) $("opt-lang").value = sttLang(); }
   $("lang").textContent = t("langBtn");
   $("lang").lang = lang === "ar" ? "en" : "ar";
+  if (window.gazeReady) gazeRelabel(); // set once the gaze section below has run
 }
 
 // ---------- Helpers (all user and agent text is set with textContent, never as HTML) ----------
@@ -1283,7 +1368,7 @@ function renderChoices(options) {
     return b;
   });
   const other = el("button", { type: "button", text: t("somethingElse") });
-  other.addEventListener("click", () => $("chat-input").focus());
+  other.addEventListener("click", () => (gaze.mode !== "off" ? openKbd() : $("chat-input").focus()));
   box.replaceChildren(...btns, other);
   box.classList.remove("hidden");
 }
@@ -1402,6 +1487,10 @@ async function sendChat(text, fromInput = false) {
     }
     if (voice.read && tts.ok) meta.output = "speech";
     if (display.plain_language) meta.format = "plain";
+    if (gaze.mode !== "off") {
+      meta.channel = "gaze"; meta.lang = lang;
+      if (!meta.input) meta.input = fromInput ? "keyboard" : "button";
+    }
     stopSpeaking();
     await chatCall({ action: "send", conversation_id: chat.id, text, ...meta });
     if (fromInput) { $("chat-input").value = ""; Object.assign(dictation, { used: false, edited: false, confidence: 0 }); }
@@ -2324,6 +2413,354 @@ document.addEventListener("visibilitychange", async () => {
 initVoice();
 applyLang();
 db.auth.onAuthStateChange((_event, session) => { setTimeout(() => showFor(session), 0); });
+
+// ---------- Gaze and switch control ----------
+// Dwell: for eye trackers and head mice that move the pointer. Resting on a control for the dwell time chooses it.
+// Switch: one switch, which sends Space or Enter. The page highlights one group of controls at a time, then one
+// control; pressing the switch chooses. Settings stay on this device, because they depend on its hardware.
+const GAZE_DEFAULT = { mode: "off", dwell: 1000, scan: 1500, speak: false };
+let gaze = { ...GAZE_DEFAULT };
+try { gaze = { ...gaze, ...JSON.parse(localStorage.getItem("kifaa-gaze") || "{}") }; } catch { /* ignore */ }
+if (!["off", "dwell", "switch"].includes(gaze.mode)) gaze.mode = "off";
+const gz = { paused: false };
+const TARGETS = "button, a[href], summary, label.check, textarea";
+const isSlow = (n) => n.matches(".danger, .confirm-box button.primary"); // approvals and deletions need a longer dwell
+
+function gazeSay(text) {
+  $("gaze-announce").textContent = "";
+  setTimeout(() => { $("gaze-announce").textContent = text; }, 30);
+}
+function usable(n) {
+  if (!n || n.disabled || n.closest("[hidden]")) return false;
+  if (n.matches("label.check")) { const i = n.querySelector("input"); if (!i || i.disabled) return false; }
+  const r = n.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && getComputedStyle(n).visibility !== "hidden";
+}
+function gazeTarget(node) {
+  const n = node && node.closest ? node.closest(TARGETS) : null;
+  if (!n || !usable(n)) return null;
+  if (gz.paused && n.id !== "gaze-pause") return null;
+  return n;
+}
+function gazeActivate(n) {
+  if (n.matches("textarea")) { openKbd(); return; }          // the on-screen keyboard writes into the message box
+  if (n.matches("label.check")) { const i = n.querySelector("input"); i.click(); i.focus({ preventScroll: true }); return; }
+  n.focus({ preventScroll: true });
+  n.click();
+}
+
+// --- dwell
+const dw = { el: null, start: 0, need: 0, raf: 0, armed: true, ax: 0, ay: 0, x: 0, y: 0, lost: 0 };
+function dwellReset() {
+  if (dw.el) dw.el.classList.remove("dwelling");
+  dw.el = null; dw.lost = 0;
+  $("dwell-ring").hidden = true;
+}
+document.addEventListener("pointermove", (ev) => {
+  if (gaze.mode !== "dwell" || ev.pointerType === "touch") return;
+  dw.x = ev.clientX; dw.y = ev.clientY;
+  // After a choice, the pointer must move away a little before anything can be chosen again,
+  // so a button that appears under a resting pointer (like a confirmation) is never chosen by accident.
+  if (!dw.armed && Math.hypot(dw.x - dw.ax, dw.y - dw.ay) > 24) dw.armed = true;
+  const n = gazeTarget(document.elementFromPoint(dw.x, dw.y));
+  if (n && n === dw.el) { dw.lost = 0; return; }
+  if (!n && dw.el) {                                // brief tracking flicker: keep the progress for a moment
+    const now = performance.now();
+    if (!dw.lost) dw.lost = now;
+    if (now - dw.lost < 250) return;
+  }
+  dwellReset();
+  if (n && dw.armed) {
+    dw.el = n; dw.start = performance.now(); dw.need = gaze.dwell * (isSlow(n) ? 1.6 : 1);
+    n.classList.add("dwelling");
+    if (!dw.raf) dw.raf = requestAnimationFrame(dwellTick);
+  }
+}, { passive: true });
+function dwellTick(now) {
+  dw.raf = 0;
+  if (gaze.mode !== "dwell" || !dw.el || !dw.el.isConnected || !usable(dw.el)) { dwellReset(); return; }
+  const p = Math.min(1, Math.max(0, (now - dw.start) / dw.need));
+  const ring = $("dwell-ring");
+  ring.hidden = false;
+  ring.style.left = dw.x + "px"; ring.style.top = dw.y + "px";
+  ring.style.setProperty("--p", String(p));
+  if (p >= 1) {
+    const n = dw.el;
+    dwellReset();
+    dw.armed = n.classList.contains("kbd-key"); // keys may repeat by resting on them; nothing else may
+    dw.ax = dw.x; dw.ay = dw.y;
+    gazeActivate(n);
+    return;
+  }
+  dw.raf = requestAnimationFrame(dwellTick);
+}
+document.addEventListener("pointerleave", dwellReset);
+
+$("gaze-pause").addEventListener("click", () => {
+  gz.paused = !gz.paused;
+  gazeRelabel();
+  gazeSay(t(gz.paused ? "gazePausedMsg" : "gazeOnMsg"));
+});
+
+// --- switch scanning
+const sc = { on: false, level: "groups", groups: [], gi: -1, ii: -1, passes: 0, timer: 0, hl: null, back: null, last: 0 };
+const GROUP_SEL = ".confirm-box, #choices, #phrases, .kbd-row, .kbd-sugg, .card, .panel, nav, form, .side section, header, .row";
+function scanTargets(root) {
+  return [...root.querySelectorAll("button, a[href], summary, label.check")].filter((n) => usable(n) && n.id !== "gaze-pause");
+}
+function nodeText(n) {                                 // visible name, without hidden hints like "Alt+1"
+  const lab = n.getAttribute("aria-label");
+  if (lab) return lab;
+  const c = n.cloneNode(true);
+  c.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove());
+  return c.textContent.replace(/\s+/g, " ").trim();
+}
+function groupName(node, items) {
+  const lab = node.getAttribute("aria-label");
+  if (lab) return lab;
+  const h = node.querySelector("h2, h3, legend");
+  if (h && h.textContent.trim()) return h.textContent.trim();
+  return items.map(nodeText).filter(Boolean).slice(0, 2).join(", ");
+}
+function buildGroups() {
+  // An open confirmation is answered before anything else.
+  const confirm = [...document.querySelectorAll(".confirm-box")].find((b) => scanTargets(b).length);
+  if (confirm) return [{ node: confirm, items: scanTargets(confirm) }];
+  const map = new Map();
+  for (const n of scanTargets(document.body)) {
+    const g = (n.parentElement && n.parentElement.closest(GROUP_SEL)) || document.body;
+    if (!map.has(g)) map.set(g, []);
+    map.get(g).push(n);
+  }
+  const groups = [...map].map(([node, items]) => ({ node, items }));
+  // The quickest answers first: the keyboard while it is open, then KIFAA's answer choices.
+  const rank = (g) => (g.node.closest("#gaze-kbd") ? 0 : g.node.id === "choices" ? 1 : 2);
+  return groups.sort((a, b) => rank(a) - rank(b));
+}
+function scanLabel(text, speak = true) {
+  const lab = $("scan-label");
+  lab.textContent = text;
+  lab.classList.toggle("hidden", !text);
+  if (speak && text && gaze.speak && tts.ok) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.slice(0, 80));
+    const v = pickVoice(/[؀-ۿ]/.test(text));
+    if (v) { u.voice = v; u.lang = v.lang; }
+    u.rate = Math.max(1, voice.rate);
+    speechSynthesis.speak(u);
+  }
+}
+function scanMark(node, back = false) {
+  if (sc.hl) sc.hl.classList.remove("scan-hl", "scan-back");
+  sc.hl = node;
+  if (!node) return;
+  node.classList.add(back ? "scan-back" : "scan-hl");
+  node.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+function scanStep() {
+  clearTimeout(sc.timer);
+  if (!sc.on) return;
+  if (sc.level === "groups") {
+    // The page changes as KIFAA replies, so the groups are rebuilt on every step; the scan carries on
+    // after the group it showed last.
+    const prev = sc.gi >= 0 && sc.groups[sc.gi] ? sc.groups[sc.gi].node : null;
+    sc.groups = buildGroups();
+    if (!sc.groups.length) { sc.gi = -1; scanMark(null); scanLabel(""); sc.timer = setTimeout(scanStep, gaze.scan); return; }
+    const i = prev ? sc.groups.findIndex((x) => x.node === prev) : -1;
+    sc.gi = (i + 1) % sc.groups.length;
+    const g = sc.groups[sc.gi];
+    if (g.items.length === 1) { scanMark(g.items[0]); scanLabel(nodeText(g.items[0])); }
+    else { scanMark(g.node); scanLabel(groupName(g.node, g.items)); }
+  } else {
+    const g = sc.groups[sc.gi];
+    if (!g || !g.node.isConnected) { sc.level = "groups"; sc.gi = -1; return scanStep(); }
+    g.items = g.items.filter((n) => n.isConnected && usable(n));
+    sc.ii += 1;
+    if (sc.ii > g.items.length) { sc.ii = 0; sc.passes += 1; }
+    if (sc.passes >= 2 || !g.items.length) { sc.level = "groups"; sc.gi -= 1; return scanStep(); }
+    if (sc.ii === g.items.length) { scanMark(g.node, true); scanLabel(t("scanBack")); }
+    else { scanMark(g.items[sc.ii]); scanLabel(nodeText(g.items[sc.ii])); }
+  }
+  sc.timer = setTimeout(scanStep, gaze.scan);
+}
+function scanSelect() {
+  if (!sc.on) return;
+  const g = sc.groups[sc.gi];
+  if (!g) return;
+  clearTimeout(sc.timer);
+  if (sc.level === "groups") {
+    const fresh = buildGroups().find((x) => x.node === g.node);   // its buttons may have been redrawn
+    if (fresh) g.items = fresh.items;
+    if (!g.items.length) return scanStep();
+    if (g.items.length === 1) return scanChoose(g.items[0]);
+    sc.level = "items"; sc.ii = -1; sc.passes = 0;
+    return scanStep();
+  }
+  if (sc.ii >= g.items.length || sc.ii < 0) { sc.level = "groups"; sc.gi -= 1; return scanStep(); } // Back
+  scanChoose(g.items[sc.ii]);
+}
+function scanChoose(n) {
+  scanMark(null);
+  scanLabel("", false);
+  gazeActivate(n);
+  sc.level = "groups"; sc.gi = -1; sc.groups = [];
+  sc.timer = setTimeout(scanStep, Math.max(600, gaze.scan)); // a moment to see what the choice did
+}
+function scanStart() {
+  scanStop();
+  sc.on = true; sc.level = "groups"; sc.gi = -1; sc.groups = [];
+  gazeSay(t("scanStart"));
+  sc.timer = setTimeout(scanStep, 400);
+}
+function scanStop() {
+  sc.on = false;
+  clearTimeout(sc.timer);
+  scanMark(null);
+  scanLabel("", false);
+}
+document.addEventListener("keydown", (ev) => {
+  if (!sc.on || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const a = document.activeElement;
+  const typing = a && ((a.matches("textarea, input[type=text], input[type=email], input[type=password], input[type=search], input:not([type])") && !a.readOnly) || a.isContentEditable);
+  if (typing) return;                                    // someone typing on a real keyboard is left alone
+  if (ev.key === " " || ev.key === "Enter") {
+    ev.preventDefault(); ev.stopPropagation();
+    if (ev.repeat) return;
+    const now = performance.now();
+    if (now - sc.last < 350) return;                     // a double press from a tremor counts once
+    sc.last = now;
+    scanSelect();
+  } else if (ev.key === "Escape" && sc.level === "items") {
+    ev.preventDefault(); sc.level = "groups"; sc.gi -= 1; scanStep();
+  }
+}, true);
+document.addEventListener("visibilitychange", () => {
+  if (!sc.on) return;
+  if (document.hidden) clearTimeout(sc.timer); else sc.timer = setTimeout(scanStep, gaze.scan);
+});
+
+// --- on-screen keyboard (writes into the chat box; word suggestions cut the number of choices)
+const KBD = {
+  en: ["q w e r t y u i o p", "a s d f g h j k l '", "z x c v b n m , . ?"],
+  ar: ["ض ص ث ق ف غ ع ه خ ح ج", "ش س ي ب ل ا ت ن م ك ط", "ذ ئ ء ؤ ر ى ة و ز ظ د", "أ إ آ ، ؟ ."],
+  num: ["1 2 3 4 5 6 7 8 9 0", ": - / ( ) @ ! \" ' .", "٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩"],
+};
+const VOCAB = {
+  en: "yes no thanks please today tomorrow tonight morning afternoon evening weekend week meeting lunch dinner breakfast call remind me my the to at for and with what when where how is it plan task tasks add move cancel change time leave traffic home work help next show calendar book table restaurant hotel doctor appointment okay later now hour hours minutes free busy first after before friday saturday sunday monday tuesday wednesday thursday",
+  ar: "نعم لا شكرا من فضلك اليوم غدا الليلة صباحا ظهرا مساء الأسبوع اجتماع غداء عشاء فطور اتصال ذكرني خطتي خطة مهمة مهام أضف انقل ألغ غيّر موعد وقت الطبيب البيت العمل الطريق الزحام متى أين ماذا كيف التالي التقويم مطعم فندق حجز الآن بعد قبل ساعة دقيقة مشغول فاضي الجمعة السبت الأحد الاثنين الثلاثاء الأربعاء الخميس مع في إلى على",
+};
+const kb = { layout: null, open: false };
+function kbdLayout() { return kb.layout || (lang === "ar" ? "ar" : "en"); }
+function kbdKey(label, onPress, cls = "") {
+  const b = el("button", { type: "button", class: "kbd-key " + cls, text: label });
+  b.addEventListener("click", onPress);
+  return b;
+}
+function chatBox() { return $("chat-input"); }
+function kbdInput(s) {
+  const box = chatBox();
+  box.value = (box.value + s).slice(0, 4000);
+  box.dispatchEvent(new Event("input", { bubbles: true }));
+  kbdSuggest();
+}
+function kbdBack() {
+  const box = chatBox();
+  box.value = [...box.value].slice(0, -1).join("");
+  box.dispatchEvent(new Event("input", { bubbles: true }));
+  kbdSuggest();
+}
+function renderKbd() {
+  const L = kbdLayout();
+  const rows = KBD[L === "num" ? "num" : L].map((r) => {
+    const keys = r.split(" ");
+    return el("div", { class: "kbd-row", dir: L === "ar" ? "rtl" : "ltr", style: "--n:" + keys.length },
+      ...keys.map((ch) => kbdKey(ch, () => kbdInput(ch))));
+  });
+  const ctrl = el("div", { class: "kbd-row ctrl" },
+    kbdKey(t("kbdSpace"), () => kbdInput(" "), "small"),
+    kbdKey(t("kbdDel"), kbdBack, "small"),
+    kbdKey(t("kbdClear"), () => { chatBox().value = ""; kbdSuggest(); }, "small"),
+    kbdKey(L === "num" ? t("kbdLetters") : t("kbdNum"), () => { kb.layout = L === "num" ? null : "num"; renderKbd(); }, "small"),
+    kbdKey(L === "ar" ? "EN" : "ع", () => { kb.layout = L === "ar" ? "en" : "ar"; renderKbd(); }, "small"),
+    kbdKey(t("kbdSend"), () => { const v = chatBox().value; if (v.trim()) sendChat(v, true).then(kbdSuggest); }, "small primary"),
+    kbdKey(t("kbdClose"), closeKbd, "small"));
+  $("kbd-rows").replaceChildren(...rows, ctrl);
+  kbdSuggest();
+}
+function kbdWords() {
+  const L = /[؀-ۿ]/.test(chatBox().value) || kbdLayout() === "ar" ? "ar" : "en";
+  const counts = new Map();
+  const add = (w, n) => { const k = w.toLowerCase(); if (k.length > 1 && k.length < 24) counts.set(k, (counts.get(k) || 0) + n); };
+  VOCAB[L].split(" ").forEach((w, i) => add(w, 100 - i * 0.5));
+  // Words from this conversation (task names, places KIFAA mentioned) rank highest.
+  ($("chat-log").textContent || "").split(/[^\p{L}\p{N}'-]+/u).forEach((w) => add(w, 3));
+  return [...counts].sort((a, b) => b[1] - a[1]).map(([w]) => w);
+}
+function kbdSuggest() {
+  if (!kb.open) return;
+  const v = chatBox().value;
+  const part = (v.match(/[\p{L}\p{N}'-]+$/u) || [""])[0].toLowerCase();
+  let words;
+  if (!part) words = v.trim() ? [] : t("kbdQuick");
+  else words = kbdWords().filter((w) => w.startsWith(part) && w !== part).slice(0, 3);
+  $("kbd-sugg").replaceChildren(...words.map((w) => kbdKey(w, () => {
+    const box = chatBox();
+    box.value = box.value.slice(0, box.value.length - part.length) + w + " ";
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    kbdSuggest();
+  })));
+}
+function openKbd() {
+  kb.open = true;
+  chatBox().readOnly = true;                       // no system keyboard pops up on tablets
+  $("gaze-kbd").classList.remove("hidden");
+  $("kbd-btn").setAttribute("aria-expanded", "true");
+  $("kbd-btn").textContent = t("kbdHide");
+  renderKbd();
+  if (sc.on) { sc.level = "groups"; sc.gi = -1; sc.groups = []; scanStep(); }
+}
+function closeKbd() {
+  kb.open = false;
+  chatBox().readOnly = false;
+  $("gaze-kbd").classList.add("hidden");
+  $("kbd-btn").setAttribute("aria-expanded", "false");
+  $("kbd-btn").textContent = t("kbdBtn");
+  $("kbd-btn").focus({ preventScroll: true });
+}
+$("kbd-btn").addEventListener("click", () => (kb.open ? closeKbd() : openKbd()));
+
+// --- settings
+function gazeRelabel() {
+  document.querySelectorAll("[data-sec]").forEach((s) => { s.textContent = t("secs")(lang === "ar" ? s.dataset.sec.replace(".", "٫") : s.dataset.sec); });
+  $("gaze-pause").textContent = t(gz.paused ? "gazeResume" : "gazePause");
+  $("gaze-pause").setAttribute("aria-pressed", String(gz.paused));
+  if ($("kbd-btn")) $("kbd-btn").textContent = t(kb.open ? "kbdHide" : "kbdBtn");
+  if (kb.open) renderKbd();
+}
+function applyGaze() {
+  const on = gaze.mode !== "off";
+  document.documentElement.classList.toggle("gaze", on);
+  document.querySelectorAll('input[name="gmode"]').forEach((r) => { r.checked = r.value === gaze.mode; });
+  document.querySelectorAll('input[name="gdwell"]').forEach((r) => { r.checked = Number(r.value) === gaze.dwell; });
+  document.querySelectorAll('input[name="gscan"]').forEach((r) => { r.checked = Number(r.value) === gaze.scan; });
+  $("gaze-speak").checked = !!gaze.speak; $("gaze-speak").disabled = !tts.ok;
+  $("gdwell-opts").classList.toggle("hidden", gaze.mode !== "dwell");
+  $("gscan-opts").classList.toggle("hidden", gaze.mode !== "switch");
+  $("gspeak-row").classList.toggle("hidden", gaze.mode !== "switch");
+  $("kbd-btn").classList.toggle("hidden", !on);
+  if (!on && kb.open) closeKbd();
+  $("gaze-float").classList.toggle("hidden", gaze.mode !== "dwell");
+  if (gaze.mode !== "dwell") { gz.paused = false; dwellReset(); }
+  if (gaze.mode === "switch") { if (!sc.on) scanStart(); } else scanStop();
+  gazeRelabel();
+}
+function saveGaze() { localStorage.setItem("kifaa-gaze", JSON.stringify(gaze)); applyGaze(); }
+document.querySelectorAll('input[name="gmode"]').forEach((r) => r.addEventListener("change", () => { if (r.checked) { gaze.mode = r.value; saveGaze(); } }));
+document.querySelectorAll('input[name="gdwell"]').forEach((r) => r.addEventListener("change", () => { if (r.checked) { gaze.dwell = Number(r.value); saveGaze(); } }));
+document.querySelectorAll('input[name="gscan"]').forEach((r) => r.addEventListener("change", () => { if (r.checked) { gaze.scan = Number(r.value); saveGaze(); } }));
+$("gaze-speak").addEventListener("change", (e) => { gaze.speak = e.target.checked; saveGaze(); });
+applyGaze();
+window.gazeReady = true;
 </script>
 </body>
 </html>
