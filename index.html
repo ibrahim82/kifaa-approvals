@@ -455,6 +455,18 @@
         </div>
       </section>
 
+      <section id="brief-settings" class="panel signed-only" aria-labelledby="brief-h">
+        <h2 id="brief-h" data-t="briefTitle" tabindex="-1"></h2>
+        <p class="meta" data-t="briefHelp"></p>
+        <label class="check"><input id="brief-on" type="checkbox"> <span data-t="briefOn"></span></label>
+        <label for="brief-time" data-t="briefTime"></label>
+        <select id="brief-time"></select>
+        <p id="brief-status" class="meta" aria-live="polite"></p>
+        <div class="row">
+          <button id="brief-now" type="button" data-t="briefNow"></button>
+        </div>
+      </section>
+
       <section id="compare-settings" class="panel signed-only" aria-labelledby="compare-h">
         <h2 id="compare-h" data-t="cmpTitle" tabindex="-1"></h2>
         <p class="meta" data-t="cmpHelp"></p>
@@ -605,6 +617,15 @@ const T = {
     calDenied: "Google Calendar wasn't connected: calendar access wasn't allowed on Google's page.",
     calError: "Connecting Google Calendar didn't work. Try again.",
     calDisconnected: "Google Calendar disconnected.",
+    briefTitle: "Morning brief",
+    briefHelp: "Each morning KIFAA sends you one Telegram message: today's events and timed tasks, when to leave for places you're driving to, any clashes, and one suggestion. KIFAA's AI writes the suggestion from today's list. The brief itself isn't stored.",
+    briefOn: "Send me a morning brief on Telegram", briefTime: "Send it at", briefNow: "Send one now",
+    briefNeedsTg: "Link Telegram above to get the morning brief.", briefOff: "Off.",
+    briefOnAt: (time, tz) => `On: every day at ${time} (${tz}).`, briefLast: (d) => ` Last sent ${d}.`,
+    briefLastFailed: " The last brief couldn't be sent.",
+    briefNoCal: " Connect Google Calendar to include your events.", briefNoHome: " Save your home address to get leave-by times.",
+    briefSaved: "Morning brief saved.", briefQueued: "Your brief is on its way. It should arrive in Telegram within a minute or two.",
+    briefPending: "A brief is already on its way.", briefLimit: "You've already asked for 3 briefs today. Try again tomorrow.",
     deniedOk: "Denied.", revokedOk: "Approval withdrawn.", memConfirmed: "Memory confirmed.", memRejected: "Memory rejected.",
     sessionEnded: "Session ended.", sessionsEnded: "All sessions ended.", nowExpired: "This request had expired, so it was not approved.",
     loading: "Loading…", signedInAs: "Signed in as", status: "Status",
@@ -774,6 +795,15 @@ const T = {
     calDenied: "لم يُربط تقويم Google: لم يُسمح بالوصول إلى التقويم في صفحة Google.",
     calError: "لم ينجح ربط تقويم Google. حاول مرة أخرى.",
     calDisconnected: "تم إلغاء ربط تقويم Google.",
+    briefTitle: "ملخص الصباح",
+    briefHelp: "كل صباح ترسل لك كفاءة رسالة واحدة على تيليجرام: مواعيد اليوم والمهام المحددة بوقت، ومتى تخرج إلى الأماكن التي ستذهب إليها بالسيارة، وأي تعارض، واقتراحًا واحدًا. يكتب الذكاء الاصطناعي في كفاءة الاقتراح من قائمة اليوم. لا يُحفظ نص الملخص.",
+    briefOn: "أرسل لي ملخص الصباح على تيليجرام", briefTime: "أرسله الساعة", briefNow: "أرسل ملخصًا الآن",
+    briefNeedsTg: "اربط تيليجرام في الأعلى ليصلك ملخص الصباح.", briefOff: "متوقف.",
+    briefOnAt: (time, tz) => `مفعّل: كل يوم الساعة ${time} (${tz}).`, briefLast: (d) => ` آخر إرسال ${d}.`,
+    briefLastFailed: " تعذّر إرسال آخر ملخص.",
+    briefNoCal: " اربط تقويم Google لتظهر مواعيدك فيه.", briefNoHome: " احفظ عنوان المنزل لتحصل على وقت الخروج.",
+    briefSaved: "تم حفظ إعداد ملخص الصباح.", briefQueued: "الملخص في الطريق، ويصلك على تيليجرام خلال دقيقة أو دقيقتين.",
+    briefPending: "هناك ملخص في الطريق إليك.", briefLimit: "طلبت 3 ملخصات اليوم. حاول مجددًا غدًا.",
     deniedOk: "تم الرفض.", revokedOk: "تم سحب الموافقة.", memConfirmed: "تم تأكيد الذكرى.", memRejected: "تم رفض الذكرى.",
     sessionEnded: "انتهت الجلسة.", sessionsEnded: "انتهت كل الجلسات.", nowExpired: "انتهت صلاحية هذا الطلب، فلم تتم الموافقة عليه.",
     loading: "جارٍ التحميل…", signedInAs: "مسجّل باسم", status: "الحالة",
@@ -1132,6 +1162,7 @@ async function loadAll() {
   renderTravel(travel.data || {});
   if (!compare.error) renderCompare(compare.data || {});
   loadCalendar();
+  loadBrief();
 }
 
 function renderCompare(c) {
@@ -2228,6 +2259,54 @@ $("cal-yes").addEventListener("click", () => busy([$("cal-yes"), $("cal-no")], a
   await loadCalendar();
   $("cal-h").focus();
 }));
+
+// ------------------------------------------------------------------ morning brief
+function briefTimes() {
+  const sel = $("brief-time");
+  if (sel.options.length) return;
+  for (let m = 240; m <= 720; m += 15) {
+    const v = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+    const o = document.createElement("option");
+    o.value = v; o.textContent = v;
+    sel.appendChild(o);
+  }
+}
+function renderBrief(s) {
+  briefTimes();
+  const tg = !!s.telegram_linked;
+  $("brief-on").checked = !!s.enabled;
+  $("brief-on").disabled = !tg && !s.enabled;
+  $("brief-time").value = s.send_at || "07:00";
+  $("brief-now").disabled = !tg || !!s.pending_now;
+  let txt = !tg ? t("briefNeedsTg") : s.enabled ? t("briefOnAt")(s.send_at, s.timezone) : t("briefOff");
+  if (s.last_sent_at) txt += t("briefLast")(fmtTime(s.last_sent_at));
+  if (s.last_status === "failed") txt += t("briefLastFailed");
+  if (tg && !s.calendar_connected) txt += t("briefNoCal");
+  if (tg && !s.home_saved) txt += t("briefNoHome");
+  $("brief-status").textContent = txt;
+}
+async function loadBrief() {
+  const { data, error } = await db.rpc("get_brief_settings");
+  if (!error && data) renderBrief(data);
+}
+async function saveBrief() {
+  const { data, error } = await db.rpc("set_brief_settings", { p_enabled: $("brief-on").checked, p_send_at: $("brief-time").value });
+  if (error) { say(errMsg(error), true); return loadBrief(); }
+  renderBrief(data);
+  say(t("briefSaved"));
+}
+$("brief-on").addEventListener("change", saveBrief);
+$("brief-time").addEventListener("change", saveBrief);
+$("brief-now").addEventListener("click", async () => {
+  await busy([$("brief-now")], async () => {
+    const { data, error } = await db.rpc("request_brief_now");
+    if (error) return say(errMsg(error), true);
+    const o = data && data.outcome;
+    say(t(o === "queued" ? "briefQueued" : o === "already_pending" ? "briefPending" : o === "daily_limit" ? "briefLimit" : "briefNeedsTg"),
+        o !== "queued" && o !== "already_pending");
+  });
+  await loadBrief();   // after busy(), so a pending brief keeps the button disabled
+});
 
 $("lang").addEventListener("click", async () => {
   lang = lang === "ar" ? "en" : "ar";
