@@ -241,3 +241,75 @@ test("classifyRisk flags many kinds even at medium score", () => {
   assert.equal(r.flagged, true);
   assert.ok(r.reasons.includes("many_kinds"));
 });
+
+test("edit with unchanged scope is approved but NOT badged narrowed", () => {
+  const st = D.seed(T0);
+  const r0 = req(st, "share-health-note");
+  const out = D.decide(st, "share-health-note", "edit",
+    { scopes: r0.scopes.slice(), expiry: r0.expiry, recipient: r0.recipient }, at(5));
+  assert.equal(out.ok, true);
+  assert.equal(out.narrowed, false);
+  assert.equal(req(st, "share-health-note").narrowed, false);
+  assert.equal(st.audit[st.audit.length - 1].type, "approved");
+});
+
+test("isChanged detects scope, expiry and recipient changes only", () => {
+  const orig = { scopes: ["a", "b"], expiry: "once", recipient: "sara" };
+  assert.equal(D.isChanged(orig, { scopes: ["b", "a"], expiry: "once", recipient: "sara" }), false);
+  assert.equal(D.isChanged(orig, { scopes: ["a"], expiry: "once", recipient: "sara" }), true);
+  assert.equal(D.isChanged(orig, { scopes: ["a", "b"], expiry: "7d", recipient: "sara" }), true);
+  assert.equal(D.isChanged(orig, { scopes: ["a", "b"], expiry: "once", recipient: "you" }), true);
+});
+
+test("planEdit validates and reports the candidate without mutating state", () => {
+  const st = D.seed(T0);
+  const before = JSON.stringify(st);
+  const plan = D.planEdit(st, "excessive-data", { scopes: ["contacts"], expiry: "7d" });
+  assert.equal(plan.ok, true);
+  assert.equal(plan.narrowed, true);
+  assert.deepEqual(plan.candidate, { scopes: ["contacts"], expiry: "7d", recipient: "familycare" });
+  assert.equal(plan.risk.flagged, false);
+  assert.equal(JSON.stringify(st), before); // two-step: nothing decided yet
+  assert.equal(req(st, "excessive-data").status, "pending");
+});
+
+test("planEdit unchanged candidate reports narrowed=false; bad edits refused", () => {
+  const st = D.seed(T0);
+  const r0 = req(st, "leave-reminder");
+  const plan = D.planEdit(st, "leave-reminder",
+    { scopes: r0.scopes.slice(), expiry: r0.expiry, recipient: r0.recipient });
+  assert.equal(plan.ok, true);
+  assert.equal(plan.narrowed, false);
+  assert.equal(D.planEdit(st, "leave-reminder", { scopes: [], expiry: "once" }).error, "empty_scope");
+  assert.equal(D.planEdit(st, "nope", { scopes: ["x"], expiry: "once" }).error, "not_found");
+});
+
+test("memory delete label names the actual memory in EN and AR", () => {
+  const st = D.seed(T0);
+  assert.equal(D.memoryDeleteLabel(mem(st, "mem-tea"), "en"), "Delete “tea without sugar” memory");
+  assert.equal(D.memoryDeleteLabel(mem(st, "mem-walk"), "en"), "Delete “evening walk” memory");
+  assert.equal(D.memoryDeleteLabel(mem(st, "mem-clinic"), "en"), "Delete “clinic near the corniche” memory");
+  assert.ok(D.memoryDeleteLabel(mem(st, "mem-tea"), "ar").includes("الشاي بدون سكر"));
+  assert.ok(D.memoryDeleteLabel(mem(st, "mem-clinic"), "ar").includes("العيادة قرب الكورنيش"));
+  const labels = st.memories.map((m) => D.memoryDeleteLabel(m, "en"));
+  assert.equal(new Set(labels).size, 3);
+  assert.ok(!labels.some((l) => /shopping/i.test(l)));
+});
+
+test("reset audit entry says demo_reset; first seed says demo_started", () => {
+  assert.equal(D.seed(T0).audit[0].type, "demo_started");
+  const fresh = D.reset(at(100));
+  assert.equal(fresh.audit[0].type, "demo_reset");
+  assert.ok(fresh.requests.every((r) => r.status === "pending"));
+});
+
+test("undo reports the kind so wording can be memory-specific", () => {
+  const st = D.seed(T0);
+  D.reviewMemory(st, "mem-tea", "delete", {}, at(5));
+  const out = D.undo(st, at(6));
+  assert.equal(out.ok, true);
+  assert.equal(out.kind, "memory");
+  const st2 = D.seed(T0);
+  D.decide(st2, "leave-reminder", "deny", {}, at(5));
+  assert.equal(D.undo(st2, at(6)).kind, "request");
+});

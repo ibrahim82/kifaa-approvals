@@ -40,8 +40,9 @@
     return null; // "once" is used up by one run; "until-revoke" ends only when withdrawn
   }
 
-  function seed(now) {
+  function seed(now, opts) {
     now = now || new Date();
+    opts = opts || {};
     const requests = [
       {
         id: "leave-reminder", kind: "reminder", status: "pending",
@@ -74,15 +75,18 @@
       requests,
       memories: [
         { id: "mem-tea", status: "pending", category: "preference",
+          label: { en: "tea without sugar", ar: "الشاي بدون سكر" },
           text: { en: "You like your tea without sugar.", ar: "تحب الشاي بدون سكر." } },
         { id: "mem-walk", status: "pending", category: "pattern",
+          label: { en: "evening walk", ar: "المشي المسائي" },
           text: { en: "You usually walk after the evening prayer, around 8 pm.",
                   ar: "عادةً تمشي بعد صلاة العشاء، حوالي الساعة ٨ مساءً." } },
         { id: "mem-clinic", status: "pending", category: "context",
+          label: { en: "clinic near the corniche", ar: "العيادة قرب الكورنيش" },
           text: { en: "Your clinic visits are at the health centre near the corniche.",
                   ar: "زياراتك للعيادة في المركز الصحي قرب الكورنيش." } },
       ],
-      audit: [{ seq: 1, at: now.toISOString(), type: "demo_started", id: null }],
+      audit: [{ seq: 1, at: now.toISOString(), type: opts.reset ? "demo_reset" : "demo_started", id: null }],
       seq: 1,
       lastDecision: null, // { kind, id, before, at } for the undo window
     };
@@ -95,6 +99,44 @@
   const findReq = (state, id) => state.requests.find((r) => r.id === id);
   const findMem = (state, id) => state.memories.find((m) => m.id === id);
   const clone = (o) => JSON.parse(JSON.stringify(o));
+
+  // A fresh demo after a reset is labelled as a reset in the audit log,
+  // not as a first start.
+  function reset(now) { return seed(now, { reset: true }); }
+
+  // The delete button names the actual memory, in the reader's language.
+  function memoryDeleteLabel(memory, lang) {
+    const name = (memory.label && (memory.label[lang] || memory.label.en)) ||
+      ((memory.text && (memory.text[lang] || memory.text.en)) || "").replace(/\.$/, "");
+    return lang === "ar" ? "احذف ذكرى «" + name + "»" : "Delete “" + name + "” memory";
+  }
+
+  // "Narrowed by you" is only true when something actually changed.
+  function isChanged(original, candidate) {
+    const a = (original.scopes || []).slice().sort().join(",");
+    const b = (candidate.scopes || []).slice().sort().join(",");
+    return a !== b || original.expiry !== candidate.expiry ||
+      original.recipient !== candidate.recipient;
+  }
+
+  // Validate an edit without applying it, so the page can show the exact
+  // candidate scope for a second-step confirmation before deciding.
+  function planEdit(state, id, opts) {
+    opts = opts || {};
+    const r = findReq(state, id);
+    if (!r) return { ok: false, error: "not_found" };
+    if (r.status !== "pending") return { ok: false, error: "already_decided" };
+    const scopes = opts.scopes || [];
+    if (!scopes.length) return { ok: false, error: "empty_scope" };
+    if (!scopes.every((s) => r.scopes.includes(s))) return { ok: false, error: "scope_widened" };
+    if (!EXPIRIES.includes(opts.expiry)) return { ok: false, error: "bad_expiry" };
+    if (opts.recipient && opts.recipient !== r.recipient && opts.recipient !== "you")
+      return { ok: false, error: "bad_recipient" };
+    const candidate = { scopes: scopes.slice(), expiry: opts.expiry,
+      recipient: opts.recipient || r.recipient };
+    return { ok: true, candidate, narrowed: isChanged(r, candidate),
+             risk: classifyRisk(candidate) };
+  }
 
   function decide(state, id, action, opts, now) {
     opts = opts || {}; now = now || new Date();
@@ -118,29 +160,22 @@
       return { ok: true, request: r };
     }
     if (action === "edit") {
-      // Narrowing: scopes may only shrink, expiry must be a known choice,
-      // recipient may only stay or move to the user themselves.
-      const scopes = opts.scopes || [];
-      if (!scopes.length) return { ok: false, error: "empty_scope" };
-      if (!scopes.every((s) => r.scopes.includes(s))) return { ok: false, error: "scope_widened" };
-      if (!EXPIRIES.includes(opts.expiry)) return { ok: false, error: "bad_expiry" };
-      if (opts.recipient && opts.recipient !== r.recipient && opts.recipient !== "you")
-        return { ok: false, error: "bad_recipient" };
-      const narrowed = Object.assign({}, r, { scopes: scopes.slice(), expiry: opts.expiry,
-        recipient: opts.recipient || r.recipient });
-      const risk = classifyRisk(narrowed);
-      if (risk.flagged && !opts.confirmRisk) return { ok: false, error: "risk_not_confirmed", risk };
+      const plan = planEdit(state, id, opts);
+      if (!plan.ok) return plan;
+      if (plan.risk.flagged && !opts.confirmRisk)
+        return { ok: false, error: "risk_not_confirmed", risk: plan.risk };
       state.lastDecision = { kind: "request", id, before: clone(r), at: now.toISOString() };
-      r.scopes = scopes.slice();
-      r.expiry = opts.expiry;
-      r.recipient = narrowed.recipient;
-      r.risk = risk;
-      r.narrowed = true;
+      r.scopes = plan.candidate.scopes;
+      r.expiry = plan.candidate.expiry;
+      r.recipient = plan.candidate.recipient;
+      r.risk = plan.risk;
+      r.narrowed = plan.narrowed;
       r.status = "approved";
       r.decidedAt = now.toISOString();
       r.expiresAt = expiryDate(r.expiry, now);
-      log(state, "approved_narrowed", id, now, { expiry: r.expiry, scopes: r.scopes.slice() });
-      return { ok: true, request: r };
+      log(state, plan.narrowed ? "approved_narrowed" : "approved", id, now,
+        { expiry: r.expiry, scopes: r.scopes.slice() });
+      return { ok: true, request: r, narrowed: plan.narrowed };
     }
     return { ok: false, error: "bad_action" };
   }
@@ -184,9 +219,9 @@
     list[i] = last.before;
     state.lastDecision = null;
     log(state, "undo", last.id, now);
-    return { ok: true, id: last.id };
+    return { ok: true, id: last.id, kind: last.kind };
   }
 
-  return { seed, classifyRisk, decide, revoke, reviewMemory, undo, expiryDate,
-           EXPIRIES, UNDO_WINDOW_MS };
+  return { seed, reset, classifyRisk, decide, planEdit, isChanged, memoryDeleteLabel,
+           revoke, reviewMemory, undo, expiryDate, EXPIRIES, UNDO_WINDOW_MS };
 });
