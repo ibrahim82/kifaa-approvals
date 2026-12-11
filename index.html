@@ -364,7 +364,7 @@
       </section>
 
       <section id="travel-settings" class="panel signed-only" aria-labelledby="travel-h">
-        <h2 id="travel-h" data-t="travelTitle"></h2>
+        <h2 id="travel-h" data-t="travelTitle" tabindex="-1"></h2>
         <p class="meta" data-t="travelHelp"></p>
         <form id="places-form">
           <label for="home-addr" data-t="homeAddr"></label>
@@ -374,12 +374,25 @@
           <div class="row"><button id="save-places" type="submit" class="primary" data-t="saveAddr"></button></div>
         </form>
         <h3 style="margin-top:1.1rem" data-t="tgTitle"></h3>
+        <p id="tg-gone" class="confirm-box hidden" role="status" data-t="tgGone"></p>
         <p id="tg-status" class="meta"></p>
         <div class="row">
           <button id="tg-link" type="button" class="primary" data-t="tgLink"></button>
           <button id="tg-unlink" type="button" class="danger hidden" data-t="tgUnlink"></button>
         </div>
         <div id="tg-box" class="hidden" style="margin-top:.75rem"></div>
+        <h3 style="margin-top:1.1rem" data-t="delTravelTitle"></h3>
+        <p class="meta" data-t="delTravelHelp"></p>
+        <div class="row" id="del-travel-row">
+          <button id="del-travel" type="button" class="danger" data-t="delTravel"></button>
+        </div>
+        <div id="del-travel-confirm" class="confirm-box hidden" role="group" aria-labelledby="del-travel-q">
+          <p id="del-travel-q" style="margin:0" data-t="delTravelQ"></p>
+          <div class="row">
+            <button id="del-travel-yes" type="button" class="danger" data-t="delTravelYes"></button>
+            <button id="del-travel-no" type="button" data-t="cancel"></button>
+          </div>
+        </div>
       </section>
 
       <section class="panel signed-only" aria-labelledby="sessions-h">
@@ -454,13 +467,18 @@ const T = {
     rec: { ALLOW: "allow", ASK_USER: "ask you", BLOCK: "block" },
     lvl: { low: "low", medium: "medium", high: "high" },
     travelTitle: "Travel alerts",
-    travelHelp: "One hour before each task that has a time and a place, KIFAA checks live traffic and messages you on Telegram: where you're going, when to leave and your arrival time. If traffic gets worse, you get an update. The drive starts from your home address, or your work address if the task says so. These addresses and your destinations are sent to Google Maps to work out the drive.",
+    travelHelp: "For each event you ask KIFAA to track, it checks live traffic before you need to leave and messages you on Telegram: where you're going, when to leave and your arrival time. You get an update if traffic gets worse or you're likely to be late, and a short note if a tracked event is cancelled or moved. The drive starts from your home address, or your work address if the event says so. These addresses and your destinations are sent to Google Maps to work out the drive. Trip records are deleted 7 days after each event.",
     homeAddr: "Home address", workAddr: "Work address (optional)", saveAddr: "Save addresses", addrSaved: "Addresses saved.",
     tgTitle: "Telegram", tgLinked: "Linked", tgNotLinked: "Not linked yet. Link Telegram to get travel alerts.",
     tgNotReady: "Telegram alerts aren't set up on this KIFAA yet.",
     tgLink: "Link Telegram", tgRelink: "Link a different chat", tgUnlink: "Turn off Telegram alerts",
     tgUnlinked: "Telegram alerts are off.", tgOpen: "Open Telegram",
     tgLinkHelp: "Open Telegram and tap Start. This link works once and expires", tgManual: "If it doesn't open, send this to",
+    tgGone: "Telegram got disconnected: the bot was blocked or the chat no longer exists, so travel alerts stopped. Link Telegram again to turn them back on.",
+    delTravelTitle: "Delete travel data",
+    delTravelHelp: "Deletes your saved home and work addresses, all trip records, and your Telegram link, and stops tracking every event. Your tasks themselves stay.",
+    delTravel: "Delete travel data", delTravelQ: "Delete all your travel data? This can't be undone.",
+    delTravelYes: "Yes, delete it", delTravelDone: "Travel data deleted.",
     chatTitle: "Chat with KIFAA",
     chatIntro: "Start a conversation to plan your day, add tasks or have KIFAA prepare something. Each conversation is capped at $3 of Claude usage. Your messages are processed by Anthropic and kept in KIFAA's Anthropic workspace until deleted.",
     chatStart: "Start a conversation", chatSend: "Send", chatEnd: "End conversation", chatLabel: "Message to KIFAA",
@@ -547,13 +565,18 @@ const T = {
     rec: { ALLOW: "سماح", ASK_USER: "اسألك", BLOCK: "منع" },
     lvl: { low: "منخفضة", medium: "متوسطة", high: "عالية" },
     travelTitle: "تنبيهات الطريق",
-    travelHelp: "قبل كل مهمة لها وقت ومكان بساعة، تتحقق كفاءة من حركة المرور وترسل لك رسالة على تيليجرام: وجهتك، ومتى تخرج، ووقت وصولك. وإذا ساءت حركة المرور تصلك رسالة جديدة. يبدأ الطريق من عنوان المنزل، أو عنوان العمل إذا ذكرته المهمة. تُرسل هذه العناوين ووجهاتك إلى خرائط Google لحساب الطريق.",
+    travelHelp: "لكل موعد تطلب من كفاءة متابعته، تتحقق من حركة المرور قبل وقت خروجك وترسل لك رسالة على تيليجرام: وجهتك، ومتى تخرج، ووقت وصولك. وتصلك رسالة جديدة إذا ساءت حركة المرور أو كنت ستتأخر، وملاحظة قصيرة إذا أُلغي موعد متابَع أو تغيّر. يبدأ الطريق من عنوان المنزل، أو عنوان العمل إذا ذكره الموعد. تُرسل هذه العناوين ووجهاتك إلى خرائط Google لحساب الطريق. تُحذف سجلات الرحلات بعد 7 أيام من كل موعد.",
     homeAddr: "عنوان المنزل", workAddr: "عنوان العمل (اختياري)", saveAddr: "حفظ العناوين", addrSaved: "تم حفظ العناوين.",
     tgTitle: "تيليجرام", tgLinked: "مربوط منذ", tgNotLinked: "غير مربوط بعد. اربط تيليجرام لتصلك تنبيهات الطريق.",
     tgNotReady: "تنبيهات تيليجرام غير مفعّلة في كفاءة بعد.",
     tgLink: "ربط تيليجرام", tgRelink: "ربط محادثة أخرى", tgUnlink: "إيقاف تنبيهات تيليجرام",
     tgUnlinked: "توقفت تنبيهات تيليجرام.", tgOpen: "افتح تيليجرام",
     tgLinkHelp: "افتح تيليجرام واضغط Start. يعمل هذا الرابط مرة واحدة وينتهي", tgManual: "إذا لم يُفتح، أرسل هذا إلى",
+    tgGone: "انقطع الاتصال بتيليجرام: تم حظر البوت أو لم تعد المحادثة موجودة، لذلك توقفت تنبيهات الطريق. اربط تيليجرام مجددًا لتشغيلها.",
+    delTravelTitle: "حذف بيانات التنقل",
+    delTravelHelp: "يحذف عنواني المنزل والعمل المحفوظين، وكل سجلات الرحلات، وربط تيليجرام، ويوقف متابعة كل المواعيد. تبقى مهامك نفسها.",
+    delTravel: "حذف بيانات التنقل", delTravelQ: "هل تريد حذف كل بيانات التنقل؟ لا يمكن التراجع عن ذلك.",
+    delTravelYes: "نعم، احذفها", delTravelDone: "تم حذف بيانات التنقل.",
     chatTitle: "تحدّث مع كفاءة",
     chatIntro: "ابدأ محادثة لتخطيط يومك أو إضافة مهام أو طلب تجهيز شيء ما. لكل محادثة حد أقصى 3 دولارات من استخدام Claude. تُعالَج رسائلك لدى Anthropic وتُحفظ في مساحة كفاءة لديها حتى تُحذف.",
     chatStart: "ابدأ محادثة", chatSend: "إرسال", chatEnd: "إنهاء المحادثة", chatLabel: "رسالتك إلى كفاءة",
@@ -782,6 +805,7 @@ function renderTravel(s) {
   $("tg-link").textContent = t(linked ? "tgRelink" : "tgLink");
   $("tg-link").disabled = !s.bot_username;
   $("tg-unlink").classList.toggle("hidden", !linked);
+  $("tg-gone").classList.toggle("hidden", linked || !s.telegram_disconnected_at);
 }
 
 function renderPending(rows) {
@@ -1403,6 +1427,31 @@ $("tg-unlink").addEventListener("click", () => busy([$("tg-unlink")], async () =
   $("tg-box").replaceChildren(); $("tg-box").classList.add("hidden");
   say(t("tgUnlinked"));
   await loadAll();
+}));
+
+function closeDelTravel(focus) {
+  $("del-travel-confirm").classList.add("hidden");
+  $("del-travel-row").classList.remove("hidden");
+  if (focus) $("del-travel").focus();
+}
+$("del-travel").addEventListener("click", () => {
+  $("del-travel-row").classList.add("hidden");
+  $("del-travel-confirm").classList.remove("hidden");
+  $("del-travel-no").focus();   // the safe choice gets focus first
+});
+$("del-travel-no").addEventListener("click", () => closeDelTravel(true));
+$("del-travel-confirm").addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape") { ev.preventDefault(); closeDelTravel(true); }
+});
+$("del-travel-yes").addEventListener("click", () => busy([$("del-travel-yes"), $("del-travel-no")], async () => {
+  const { error } = await db.rpc("delete_travel_data");
+  if (error) return say(errMsg(error), true);
+  for (const id of ["home-addr", "work-addr"]) { $(id).value = ""; delete $(id).dataset.dirty; }
+  $("tg-box").replaceChildren(); $("tg-box").classList.add("hidden");
+  closeDelTravel(false);
+  say(t("delTravelDone"));
+  await loadAll();
+  $("travel-h").focus();
 }));
 
 $("lang").addEventListener("click", async () => {
