@@ -437,6 +437,24 @@
         </div>
       </section>
 
+      <section id="calendar-settings" class="panel signed-only" aria-labelledby="cal-h">
+        <h2 id="cal-h" data-t="calTitle" tabindex="-1"></h2>
+        <p class="meta" data-t="calHelp"></p>
+        <p class="hint" data-t="calTesting"></p>
+        <p id="cal-status" class="meta" aria-live="polite"></p>
+        <div class="row" id="cal-row">
+          <button id="cal-connect" type="button" class="primary" data-t="calConnect"></button>
+          <button id="cal-disconnect" type="button" class="danger hidden" data-t="calDisconnect"></button>
+        </div>
+        <div id="cal-confirm" class="confirm-box hidden" role="group" aria-labelledby="cal-q">
+          <p id="cal-q" style="margin:0" data-t="calDisconnectQ"></p>
+          <div class="row">
+            <button id="cal-yes" type="button" class="danger" data-t="calDisconnectYes"></button>
+            <button id="cal-no" type="button" data-t="cancel"></button>
+          </div>
+        </div>
+      </section>
+
       <section id="compare-settings" class="panel signed-only" aria-labelledby="compare-h">
         <h2 id="compare-h" data-t="cmpTitle" tabindex="-1"></h2>
         <p class="meta" data-t="cmpHelp"></p>
@@ -553,7 +571,7 @@ const T = {
     signInTitle: "Sign in", email: "Email", password: "Password", signIn: "Sign in",
     emailLink: "Email me a sign-in link", linkSent: "Check your email for a sign-in link.",
     needEmail: "Enter your email first.",
-    simBanner: "KIFAA runs in simulation mode. Approving a request records your decision only: nothing is sent, booked or paid.",
+    simBanner: "KIFAA runs in simulation mode: approving a request records your decision only, and nothing is sent, booked or paid. The one exception is your own Google Calendar: approving a calendar change makes that change for real.",
     pendingTitle: "Waiting for your approval", approvedTitle: "Approved, not used yet",
     memoriesTitle: "Memories to review", sessionsTitle: "Connected sessions", historyTitle: "Recent decisions",
     noPending: "Nothing is waiting for approval.", noApproved: "No unused approvals.",
@@ -571,6 +589,22 @@ const T = {
     tokenHelp: "Give this token only to the KIFAA agent for one conversation. Anyone holding it can act as you in KIFAA until the session ends or expires.",
     copy: "Copy token", copied: "Token copied.", hideToken: "Hide token",
     approvedOk: "Approved. Nothing has been sent: KIFAA can now run it once, as a simulation.",
+    approvedOkCal: "Approved. KIFAA can now make this change once in your Google Calendar.",
+    confirmQCal: "Approve this exact change? KIFAA will make it in your Google Calendar for real.",
+    realTag: "Real change to your Google Calendar", st_consumed_cal: "Used",
+    calTitle: "Google Calendar",
+    calHelp: "Connect your Google Calendar so KIFAA can see your events, spot clashes and plan your travel. KIFAA reads your main calendar only when you ask, and adds, moves or deletes an event only after you approve that exact change here. Your Google access is stored encrypted, and you can disconnect at any time.",
+    calTesting: "KIFAA's Google connection is still in testing: only invited accounts can connect, and Google asks you to reconnect every 7 days.",
+    calConnect: "Connect Google Calendar", calReconnect: "Reconnect Google Calendar", calDisconnect: "Disconnect",
+    calDisconnectQ: "Disconnect Google Calendar? KIFAA loses access, and KIFAA is removed from your Google account's permissions.",
+    calDisconnectYes: "Yes, disconnect",
+    calNot: "Not connected.", calOn: (d) => `Connected since ${d}.`, calUsed: (d) => ` Last used ${d}.`,
+    calNeeds: "Google access has expired. Reconnect to keep using your calendar.",
+    calNotReady: "Google Calendar isn't available in KIFAA yet: the Google setup isn't finished.",
+    calGoing: "Opening Google…", calConnected: "Google Calendar connected.",
+    calDenied: "Google Calendar wasn't connected: calendar access wasn't allowed on Google's page.",
+    calError: "Connecting Google Calendar didn't work. Try again.",
+    calDisconnected: "Google Calendar disconnected.",
     deniedOk: "Denied.", revokedOk: "Approval withdrawn.", memConfirmed: "Memory confirmed.", memRejected: "Memory rejected.",
     sessionEnded: "Session ended.", sessionsEnded: "All sessions ended.", nowExpired: "This request had expired, so it was not approved.",
     loading: "Loading…", signedInAs: "Signed in as", status: "Status",
@@ -706,7 +740,7 @@ const T = {
     signInTitle: "تسجيل الدخول", email: "البريد الإلكتروني", password: "كلمة المرور", signIn: "دخول",
     emailLink: "أرسل لي رابط الدخول", linkSent: "افتح بريدك الإلكتروني واضغط رابط الدخول.",
     needEmail: "اكتب بريدك الإلكتروني أولًا.",
-    simBanner: "كفاءة تعمل الآن في وضع المحاكاة. الموافقة تسجّل قرارك فقط: لن يُرسل أو يُحجز أو يُدفع أي شيء.",
+    simBanner: "كفاءة تعمل الآن في وضع المحاكاة: الموافقة تسجّل قرارك فقط، ولن يُرسل أو يُحجز أو يُدفع أي شيء. الاستثناء الوحيد هو تقويم Google الخاص بك: الموافقة على تغيير في التقويم تنفّذه فعلاً.",
     pendingTitle: "بانتظار موافقتك", approvedTitle: "موافق عليها ولم تُستخدم بعد",
     memoriesTitle: "ذكريات للمراجعة", sessionsTitle: "الجلسات المتصلة", historyTitle: "آخر القرارات",
     noPending: "لا يوجد شيء بانتظار موافقتك.", noApproved: "لا توجد موافقات غير مستخدمة.",
@@ -724,6 +758,22 @@ const T = {
     tokenHelp: "أعطِ هذا الرمز لوكيل كفاءة فقط ولمحادثة واحدة. من يملكه يستطيع التصرف باسمك في كفاءة حتى تنتهي الجلسة.",
     copy: "نسخ الرمز", copied: "تم نسخ الرمز.", hideToken: "إخفاء الرمز",
     approvedOk: "تمت الموافقة. لم يُرسل شيء: يمكن لكفاءة الآن تنفيذه مرة واحدة كمحاكاة.",
+    approvedOkCal: "تمت الموافقة. يمكن لكفاءة الآن إجراء هذا التغيير مرة واحدة في تقويم Google.",
+    confirmQCal: "هل توافق على هذا التغيير كما هو؟ ستنفّذه كفاءة فعلاً في تقويم Google.",
+    realTag: "تغيير فعلي في تقويم Google", st_consumed_cal: "استُخدمت",
+    calTitle: "تقويم Google",
+    calHelp: "اربط تقويم Google لترى كفاءة مواعيدك وتكتشف التعارضات وتخطط لتنقلاتك. تقرأ كفاءة تقويمك الرئيسي فقط عندما تطلب ذلك، ولا تضيف موعداً أو تنقله أو تحذفه إلا بعد موافقتك على ذلك التغيير بالضبط هنا. يُحفظ إذن Google مشفّراً، ويمكنك إلغاء الربط في أي وقت.",
+    calTesting: "ربط كفاءة مع Google ما زال تجريبياً: يمكن للحسابات المدعوّة فقط الربط، وتطلب Google إعادة الربط كل 7 أيام.",
+    calConnect: "ربط تقويم Google", calReconnect: "إعادة ربط تقويم Google", calDisconnect: "إلغاء الربط",
+    calDisconnectQ: "هل تريد إلغاء ربط تقويم Google؟ ستفقد كفاءة الوصول، وتُزال من أذونات حساب Google الخاص بك.",
+    calDisconnectYes: "نعم، ألغِ الربط",
+    calNot: "غير مربوط.", calOn: (d) => `مربوط منذ ${d}.`, calUsed: (d) => ` آخر استخدام ${d}.`,
+    calNeeds: "انتهت صلاحية إذن Google. أعد الربط لمواصلة استخدام تقويمك.",
+    calNotReady: "تقويم Google غير متاح في كفاءة بعد: إعداد Google لم يكتمل.",
+    calGoing: "جارٍ فتح Google…", calConnected: "تم ربط تقويم Google.",
+    calDenied: "لم يُربط تقويم Google: لم يُسمح بالوصول إلى التقويم في صفحة Google.",
+    calError: "لم ينجح ربط تقويم Google. حاول مرة أخرى.",
+    calDisconnected: "تم إلغاء ربط تقويم Google.",
     deniedOk: "تم الرفض.", revokedOk: "تم سحب الموافقة.", memConfirmed: "تم تأكيد الذكرى.", memRejected: "تم رفض الذكرى.",
     sessionEnded: "انتهت الجلسة.", sessionsEnded: "انتهت كل الجلسات.", nowExpired: "انتهت صلاحية هذا الطلب، فلم تتم الموافقة عليه.",
     loading: "جارٍ التحميل…", signedInAs: "مسجّل باسم", status: "الحالة",
@@ -916,19 +966,21 @@ let cardSeq = 0;
 function consentCard(r, mode, after = "pending-h") {
   const expired = new Date(r.expires_at) <= new Date();
   const rec = r.trust_assessment && r.trust_assessment.recommendation;
+  const isCal = /_calendar_event$/.test(r.action_type);
   const hid = "req-" + mode + "-" + (++cardSeq);
   const card = el("article", { class: "card", "aria-labelledby": hid },
     el("h3", { id: hid, text: (t("act")[r.action_type] || r.action_type) + ": " + r.summary }),
     el("p", { class: "meta" },
       el("span", { class: "tag " + (r.risk || "low"), text: t("risk") + ": " + (t("lvl")[r.risk] || r.risk || "—") }),
       rec ? " · " + t("trust") + ": " + (t("rec")[rec] || rec) : "",
+      isCal ? el("span", { class: "tag high", style: "margin-inline-start:.5rem", text: t("realTag") }) : "",
     ),
     paramsList(r.parameters),
     el("p", { class: "meta", text: t("created") + " " + fmtTime(r.created_at) + " · " +
       (expired ? t("expired") : t("expires") + " " + fmtTime(r.expires_at)) }),
   );
   if (mode === "history") {
-    card.append(el("p", { class: "meta", text: t("status") + ": " + t("st_" + r.status) +
+    card.append(el("p", { class: "meta", text: t("status") + ": " + t(isCal && r.status === "consumed" ? "st_consumed_cal" : "st_" + r.status) +
       (r.decided_at ? " · " + fmtTime(r.decided_at) : "") }));
     return card;
   }
@@ -943,8 +995,9 @@ function consentCard(r, mode, after = "pending-h") {
       row.classList.add("hidden");
       const yes = el("button", { class: "primary", type: "button", text: t("confirmApprove") });
       const no = el("button", { type: "button", text: t("cancel") });
-      const box = el("div", { class: "confirm-box", role: "group", "aria-label": t("confirmQ") },
-        el("p", { text: t("confirmQ"), style: "margin:0" }), el("div", { class: "row" }, yes, no));
+      const q = t(isCal ? "confirmQCal" : "confirmQ");
+      const box = el("div", { class: "confirm-box", role: "group", "aria-label": q },
+        el("p", { text: q, style: "margin:0" }), el("div", { class: "row" }, yes, no));
       no.addEventListener("click", () => { box.remove(); row.classList.remove("hidden"); approve.focus(); });
       box.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.preventDefault(); no.click(); } });
       yes.addEventListener("click", () => busy([yes, no], async () => {
@@ -952,7 +1005,7 @@ function consentCard(r, mode, after = "pending-h") {
         // the database refuses the approval.
         const { data, error } = await db.rpc("approve_consent", { p_request_id: r.id, p_params_hash: r.params_hash });
         if (error) return say(errMsg(error), true);
-        say(data && data.status === "expired" ? t("nowExpired") : t("approvedOk"));
+        say(data && data.status === "expired" ? t("nowExpired") : t(isCal ? "approvedOkCal" : "approvedOk"));
         await loadAll();
         focusSection(after);
       }));
@@ -1078,6 +1131,7 @@ async function loadAll() {
   fill("sessions", sessions.data, sessionCard, "noSessions");
   renderTravel(travel.data || {});
   if (!compare.error) renderCompare(compare.data || {});
+  loadCalendar();
 }
 
 function renderCompare(c) {
@@ -2090,6 +2144,89 @@ $("del-cmp-yes").addEventListener("click", () => busy([$("del-cmp-yes"), $("del-
   say(t("cmpDeleted")(data.searches, data.events));
   await loadAll();
   $("compare-h").focus();
+}));
+
+// ---------- Google Calendar connection ----------
+const CAL_URL = SUPABASE_URL + "/functions/v1/kifaa-calendar";
+// Google sends the browser back with ?calendar=connected|denied|error; read it once and clean the address.
+const calReturn = (() => {
+  const u = new URL(location.href);
+  const v = u.searchParams.get("calendar");
+  if (!v) return null;
+  u.searchParams.delete("calendar");
+  history.replaceState(null, "", u.pathname + u.search + u.hash);
+  return ["connected", "denied", "error"].includes(v) ? v : "error";
+})();
+let calNotice = calReturn;
+async function calCall(action) {
+  const { data } = await db.auth.getSession();
+  const token = data.session && data.session.access_token;
+  if (!token) throw new Error(t("chatSignedOut"));
+  let res;
+  try {
+    res = await fetch(CAL_URL, { method: "POST", body: JSON.stringify({ action }),
+      headers: { "content-type": "application/json", authorization: "Bearer " + token } });
+  } catch { throw new Error(t("calError")); }
+  let out = {};
+  try { out = await res.json(); } catch { /* empty body */ }
+  if (!res.ok) throw Object.assign(new Error(t(out.error === "not_configured" ? "calNotReady" : "calError")), { code: out.error });
+  return out;
+}
+function renderCalendar(s) {
+  const st = $("cal-status");
+  $("cal-connect").disabled = false;
+  if (!s.configured && !s.connected) {
+    st.textContent = t("calNotReady");
+    $("cal-connect").textContent = t("calConnect");
+    $("cal-connect").disabled = true;
+    $("cal-disconnect").classList.add("hidden");
+    return;
+  }
+  const needs = s.connected && s.status === "needs_reconnect";
+  st.textContent = !s.connected ? t("calNot")
+    : needs ? t("calNeeds")
+    : t("calOn")(fmtTime(s.connected_at)) + (s.last_used_at ? t("calUsed")(fmtTime(s.last_used_at)) : "");
+  st.className = needs ? "meta error" : "meta";
+  $("cal-connect").textContent = t(s.connected ? "calReconnect" : "calConnect");
+  $("cal-connect").classList.toggle("hidden", s.connected && !needs);
+  $("cal-disconnect").classList.toggle("hidden", !s.connected);
+}
+async function loadCalendar() {
+  try { renderCalendar(await calCall("status")); }
+  catch (e) { $("cal-status").textContent = e.message; }
+  if (calNotice) {
+    const n = calNotice; calNotice = null;
+    say(t(n === "connected" ? "calConnected" : n === "denied" ? "calDenied" : "calError"), n !== "connected");
+    if (view === "settings") $("cal-h").focus();
+  }
+}
+$("cal-connect").addEventListener("click", () => busy([$("cal-connect")], async () => {
+  try {
+    const { url } = await calCall("connect");
+    say(t("calGoing"));
+    location.assign(url);
+  } catch (e) { say(e.message, true); }
+}));
+function closeCal(focus) {
+  $("cal-confirm").classList.add("hidden");
+  $("cal-row").classList.remove("hidden");
+  if (focus) $("cal-disconnect").focus();
+}
+$("cal-disconnect").addEventListener("click", () => {
+  $("cal-row").classList.add("hidden");
+  $("cal-confirm").classList.remove("hidden");
+  $("cal-no").focus();   // the safe choice gets focus first
+});
+$("cal-no").addEventListener("click", () => closeCal(true));
+$("cal-confirm").addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape") { ev.preventDefault(); closeCal(true); }
+});
+$("cal-yes").addEventListener("click", () => busy([$("cal-yes"), $("cal-no")], async () => {
+  try { await calCall("disconnect"); } catch (e) { return say(e.message, true); }
+  closeCal(false);
+  say(t("calDisconnected"));
+  await loadCalendar();
+  $("cal-h").focus();
 }));
 
 $("lang").addEventListener("click", async () => {
