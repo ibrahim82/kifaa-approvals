@@ -1088,6 +1088,7 @@
       </form>
       <div>
         <p id="lay-live" class="sr-only" role="status" aria-live="polite"></p>
+        <div id="lay-alerts"></div>
         <div id="lay-result"></div>
       </div>
     </div>
@@ -2032,6 +2033,16 @@ const T = {
     layLog: { delay: (m) => `Landing ${layDur(m)} late.`, traffic: (m) => `Traffic: ${layDur(m)} more each way.`, gate: (m) => `Gate ${layDur(m)} further.`, outside: () => "You left the airport." },
     layLogCut: (x) => `Cut: ${x}.`, layLogMoved: (a, b) => `Leave-by time moved from ${a} to ${b}.`, layLogSame: "The plan still fits. No change needed.",
     layLogCar: "The car approval no longer applies. KIFAA will ask again.", layLogRefuse: "City plan cancelled.",
+    layAlTitle: "Real alerts on Telegram",
+    layAlOffer: "KIFAA can check Google Maps traffic before your leave-by time and message you when to head back. It can't see flight delays or gate changes, so you tell it about those here.",
+    layAlStart: "Send me real alerts", layAlChanged: "To start real alerts, press “Check my layover” again. Alerts use your real flight times, not the “what if” buttons.",
+    layAlNeedTg: "Link Telegram first. Then come back here.", layAlSettings: "Open travel alert settings",
+    layAlOn: "Alerts are on", layAlWait: "KIFAA is checking. Your first message arrives on Telegram within about two minutes.",
+    layAlLeave: (x) => `Leave the city by ${x}`, layAlPlan: (x) => `Plan: ${x}`, layAlChecked: (x) => `Last checked ${x}`,
+    layAlLate: "How late will you land?", layAlOnTime: "On time", layAlLateBy: (m) => `${layDur(m)} late`,
+    layAlOut: "I've left the airport", layAlOutDone: "You told KIFAA you've left the airport.", layAlStop: "Stop alerts and delete this trip",
+    layAlSaved: "Saved. KIFAA is checking your plan again.", layAlStopped: "Alerts stopped. The trip was deleted.",
+    layAlEnd: { now: "KIFAA told you to leave for the airport. These alerts are finished.", return_now: "KIFAA told you to go back to the airport. These alerts are finished.", airside: "Stay in the airport. There is no safe time for a city visit, so these alerts have stopped.", telegram: "KIFAA couldn't reach you on Telegram, so alerts have stopped. Don't rely on them. Check your link in Settings." },
     demoTitle: "KIFAA demo",
     demoBanner: "Demo with sample data — a simulation on this page only. No sign-in, no account, and nothing is sent, booked, paid or shared. This is the same approval flow as the real app.",
     demoReset: "Reset demo", demoBack: "Back to the start", demoResetDone: "Demo reset. The sample requests are back.",
@@ -2485,6 +2496,16 @@ const T = {
     layLog: { delay: (m) => `تأخر الوصول ${layDur(m)}.`, traffic: (m) => `زحام: ${layDur(m)} إضافية لكل اتجاه.`, gate: (m) => `البوابة أبعد بـ ${layDur(m)}.`, outside: () => "خرجتَ من المطار." },
     layLogCut: (x) => `حُذف: ${x}.`, layLogMoved: (a, b) => `تغيّر موعد المغادرة من ${a} إلى ${b}.`, layLogSame: "ما زالت الخطة مناسبة. لا حاجة إلى تغيير.",
     layLogCar: "لم تعد الموافقة على السيارة سارية. سيسألك كفاءة من جديد.", layLogRefuse: "أُلغيت خطة المدينة.",
+    layAlTitle: "تنبيهات حقيقية على تيليجرام",
+    layAlOffer: "يمكن لكفاءة متابعة حركة المرور عبر خرائط Google قبل موعد عودتك، وإرسال رسالة تخبرك متى تعود. لا يرى تأخير الرحلات أو تغيير البوابات، فأخبره بها هنا.",
+    layAlStart: "أرسل لي تنبيهات حقيقية", layAlChanged: "لبدء التنبيهات الحقيقية، اضغط «تحقّق من توقفي» مرة أخرى. تعتمد التنبيهات على مواعيد رحلاتك الفعلية، لا على أزرار «ماذا لو».",
+    layAlNeedTg: "اربط تيليجرام أولًا، ثم عُد إلى هنا.", layAlSettings: "افتح إعدادات تنبيهات الطريق",
+    layAlOn: "التنبيهات تعمل", layAlWait: "كفاءة يتحقق الآن. ستصلك أول رسالة على تيليجرام خلال نحو دقيقتين.",
+    layAlLeave: (x) => `غادر المدينة قبل ${x}`, layAlPlan: (x) => `الخطة: ${x}`, layAlChecked: (x) => `آخر تحقق ${x}`,
+    layAlLate: "كم سيتأخر وصولك؟", layAlOnTime: "في الموعد", layAlLateBy: (m) => `متأخر ${layDur(m)}`,
+    layAlOut: "خرجت من المطار", layAlOutDone: "أخبرتَ كفاءة أنك خرجت من المطار.", layAlStop: "أوقف التنبيهات واحذف هذه الرحلة",
+    layAlSaved: "تم الحفظ. كفاءة يراجع خطتك من جديد.", layAlStopped: "توقفت التنبيهات وحُذفت الرحلة.",
+    layAlEnd: { now: "أخبرك كفاءة أن تغادر إلى المطار. انتهت هذه التنبيهات.", return_now: "أخبرك كفاءة أن تعود إلى المطار. انتهت هذه التنبيهات.", airside: "ابقَ في المطار. لا يوجد وقت آمن لزيارة المدينة، لذلك توقفت التنبيهات.", telegram: "لم يتمكن كفاءة من الوصول إليك على تيليجرام، فتوقفت التنبيهات. لا تعتمد عليها. راجع الربط في الإعدادات." },
     demoTitle: "عرض كفاءة",
     demoBanner: "عرض ببيانات تجريبية — محاكاة في هذه الصفحة فقط. دون تسجيل دخول ودون حساب، ولا يُرسل أو يُحجز أو يُدفع أو يُشارك أي شيء. هذه هي خطوات الموافقة نفسها في التطبيق الحقيقي.",
     demoReset: "إعادة ضبط العرض", demoBack: "عودة إلى البداية", demoResetDone: "أُعيد ضبط العرض. عادت الطلبات التجريبية.",
@@ -3847,6 +3868,7 @@ window.cmpReset = () => {
 async function showFor(session) {
   const signedIn = !!session;
   signedInUser = signedIn ? session.user.id : null;
+  if (window.layoverReady && view === "layover") loadLayAlerts();
   renderView();
   $("signout").classList.toggle("hidden", !signedIn);
   $("refresh").classList.toggle("hidden", !signedIn);
@@ -3993,6 +4015,7 @@ $("del-travel-confirm").addEventListener("keydown", (ev) => {
 $("del-travel-yes").addEventListener("click", () => busy([$("del-travel-yes"), $("del-travel-no")], async () => {
   const { error } = await db.rpc("delete_travel_data");
   if (error) return say(errMsg(error), true);
+  if (layLive) { const gone = await db.rpc("stop_layover"); if (gone.error) return say(errMsg(gone.error), true); layLive = null; }
   for (const id of ["home-addr", "work-addr"]) { $(id).value = ""; delete $(id).dataset.dirty; }
   $("tg-box").replaceChildren(); $("tg-box").classList.add("hidden");
   closeDelTravel(false);
@@ -5037,6 +5060,7 @@ function enterLayover() {
   if (!$("lay-land").value && !$("lay-depart").value) layDefaults();
   if (!$("lay-stops").children.length) layStopBoxes(["mall", "burj"]);
   renderLayover();
+  loadLayAlerts();
 }
 function layCheck() {
   const visa = document.querySelector('input[name="lay-visa"]:checked');
@@ -5100,7 +5124,74 @@ function layCarCard() {
     el("button", { type: "button", text: t("layCarNo"), onclick: () => decide("deny") })));
   return box;
 }
+// ---------- Real layover alerts (signed in, Telegram linked) ----------
+// The server does the checking (kifaa-layover). Until its database update is installed, get_layover
+// doesn't exist and nothing about alerts is shown.
+let layLive = null, layLiveUser = null;
+async function loadLayAlerts() {
+  const user = signedInUser;
+  if (!user) { layLive = null; renderLayAlerts(); return; }
+  const { data, error } = await db.rpc("get_layover");
+  if (user !== signedInUser) return; // someone else signed in meanwhile
+  const next = error ? null : data;
+  if (layLiveUser === user && JSON.stringify(next) === JSON.stringify(layLive)) return; // keep focus where it is
+  layLive = next; layLiveUser = user; renderLayAlerts();
+}
+async function layAlertCall(btn, fn, args, okKey) {
+  await busy([btn], async () => {
+    const { data, error } = await db.rpc(fn, args);
+    if (error) { await loadLayAlerts(); return say(errMsg(error), true); }
+    layLive = data; layLiveUser = signedInUser; renderLayAlerts(); say(t(okKey), false, okKey);
+    const h = $("lay-al-h"); if (h) h.focus({ preventScroll: true });
+  });
+}
+function renderLayAlerts() {
+  const box = $("lay-alerts"), on = !!signedInUser && !!layLive && layLiveUser === signedInUser;
+  const trip = on ? layLive.trip : null, real = layTrip && layTrip.plan.outcome === "city" && Date.now() < layTrip.departAt;
+  if (!on || (!trip && !real)) { box.replaceChildren(); return; }
+  const card = el("section", { class: "card", "aria-labelledby": "lay-al-h" },
+    el("h3", { id: "lay-al-h", tabindex: "-1", text: t(trip && trip.status === "watching" ? "layAlOn" : "layAlTitle") }));
+  const when = (iso) => new Intl.DateTimeFormat(layLoc(), { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Dubai" }).format(new Date(iso));
+  if (trip && trip.status === "watching") {
+    if (trip.leave_by) card.append(el("p", {}, el("strong", { text: t("layAlLeave")(when(trip.leave_by)) })));
+    else card.append(el("p", { text: t("layAlWait") }));
+    card.append(el("p", { class: "meta", text: t("layAlPlan")(layNames(trip.stops)) + (trip.last_checked_at ? " · " + t("layAlChecked")(when(trip.last_checked_at)) : "") }));
+    if (trip.outside) card.append(el("p", { class: "meta", text: t("layAlOutDone") }));
+    else {
+      const sel = el("select", { id: "lay-al-late" });
+      for (const m of [...new Set([0, 30, 60, 90, 120, 180, 240, trip.delay_min])].sort((a, b) => a - b))
+        sel.append(el("option", { value: String(m), text: m ? t("layAlLateBy")(m) : t("layAlOnTime") }));
+      sel.value = String(trip.delay_min);
+      sel.addEventListener("change", () => layAlertCall(sel, "update_layover", { p_delay_min: Number(sel.value) }, "layAlSaved"));
+      card.append(el("label", { for: "lay-al-late", text: t("layAlLate") }), sel);
+    }
+    const row = el("div", { class: "row" });
+    if (!trip.outside) { const out = el("button", { type: "button", class: "primary", text: t("layAlOut") });
+      out.addEventListener("click", () => layAlertCall(out, "update_layover", { p_outside: true }, "layAlSaved")); row.append(out); }
+    const stop = el("button", { type: "button", class: "danger", text: t("layAlStop") });
+    stop.addEventListener("click", () => layAlertCall(stop, "stop_layover", {}, "layAlStopped"));
+    row.append(stop); card.append(row);
+  } else {
+    if (trip && t("layAlEnd")[trip.outcome]) card.append(el("p", {}, el("strong", { text: t("layAlEnd")[trip.outcome] })));
+    if (real) {
+      card.append(el("p", { text: t("layAlOffer") }));
+      if (!layLive.telegram_linked) card.append(el("p", { text: t("layAlNeedTg") }), el("div", { class: "row" },
+        el("button", { type: "button", text: t("layAlSettings"), onclick: () => { sessionStorage.setItem(SET_KEY, "travel-settings"); showView("settings"); } })));
+      else if (layTrip.changes.length) card.append(el("p", { class: "meta", text: t("layAlChanged") }));
+      else {
+        const go = el("button", { type: "button", class: "primary", text: t("layAlStart") });
+        go.addEventListener("click", () => layAlertCall(go, "start_layover", {
+          p_land_at: new Date(layTrip.landAt).toISOString(), p_depart_at: new Date(layTrip.departAt).toISOString(),
+          p_stops: layTrip.plan.stops.map((x) => x.id), p_easy: layTrip.easy, p_bags: layTrip.bags, p_entry_confirmed: layTrip.visa === "ok" }, "layAlWait"));
+        card.append(el("div", { class: "row" }, go));
+      }
+    }
+  }
+  box.replaceChildren(card);
+}
+setInterval(() => { if (view === "layover" && !document.hidden && layLive && layLive.trip && layLive.trip.status === "watching") loadLayAlerts(); }, 60000);
 function renderLayover() {
+  renderLayAlerts();
   if ($("lay-stops").children.length) layStopBoxes(layChosen()); // names follow the language
   const err = $("lay-error"), out = $("lay-result");
   err.textContent = err.dataset.layErr ? t("layErr")[err.dataset.layErr] : "";
