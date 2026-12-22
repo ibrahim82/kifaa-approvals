@@ -50,7 +50,10 @@ shrink the plan and move the leave-by time; a changed plan cancels an approved c
 It is a planner on fixed estimates, not live data: the "what if" buttons stand in for
 flight, traffic and gate feeds, and the car is simulated. Drive times, buffers and
 opening hours are at the top of `layover-core.js`; check them before relying on them.
-It isn't connected to the signed-in agent or Telegram alerts yet.
+
+**Real alerts:** a signed-in user with Telegram linked can start alerts for their own flight
+times. The `kifaa-layover` function in the main KIFAA repo checks Google Maps traffic and sends
+them. The card stays hidden until that function and its database update are installed.
 
 ## Safety model
 
