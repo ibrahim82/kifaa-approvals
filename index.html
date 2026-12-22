@@ -711,6 +711,28 @@
   .dwell-ring { border: 2px solid var(--card);
     background: radial-gradient(circle, var(--card) 0 16px, transparent 16.5px),
                 conic-gradient(var(--accent) calc(var(--p, 0) * 1turn), var(--card) 0); }
+  /* Layover mode (2026-12) */
+  .lay-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1.25rem; align-items: start; margin-top: 1rem; }
+  @media (max-width: 60rem) { .lay-grid { grid-template-columns: minmax(0, 1fr); } }
+  html[data-size="xlarge"] .lay-grid { grid-template-columns: minmax(0, 1fr); }
+  .lay-grid input[type="datetime-local"] { width: 100%; }
+  .lay-grid fieldset.opts { margin-top: 1rem; min-width: 0; }
+  .lay-grid fieldset.opts .check { display: flex; margin-inline-end: 0; }
+  .lay-out { border-inline-start: 6px solid var(--green); }
+  .lay-out.stop { border-inline-start-color: var(--bad); }
+  .lay-out h3 { font-size: 1.35rem; }
+  .lay-leave { margin: .8rem 0; padding: .8rem 1rem; border-radius: 12px; background: var(--gold-soft); border: 1px solid var(--gold); }
+  .lay-leave strong { display: block; font-size: 1.9rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .lay-line { list-style: none; margin: .8rem 0; padding: 0; }
+  .lay-line li { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); gap: .7rem; padding: .55rem 0; border-top: 1px dashed var(--line); }
+  .lay-line li:first-child { border-top: 0; }
+  .lay-line .time { font-weight: 700; color: var(--gold-ink); font-variant-numeric: tabular-nums; }
+  .lay-line .key { font-weight: 700; }
+  .lay-line small { display: block; font-weight: 400; font-size: .875rem; color: var(--muted); }
+  .lay-band { margin: 2.5rem 0; padding: 1.75rem 1.5rem; border-radius: 24px; background: var(--card); border: 1px solid var(--line); }
+  .lay-band h2 { margin: 0 0 .35rem; }
+  .lay-band p { margin: 0; max-width: 46rem; }
+  html.hc .lay-leave, html.hc .lay-band, html.hc .lay-out { border: 2px solid var(--ink); }
 </style>
 </head>
 <body>
@@ -735,6 +757,7 @@
     <button id="home-btn" type="button" class="hidden" data-t="homeBtn"></button>
     <button id="compare-btn" type="button" class="hidden" data-t="compareBtn"></button>
     <button id="admin-btn" type="button" class="hidden" data-t="adminBtn"></button>
+    <button id="layover-btn" type="button" data-t="layBtn"></button>
     <button id="settings-btn" type="button" data-t="settingsBtn"></button>
     <button id="lang" type="button"></button>
     <button id="refresh" type="button" class="hidden" data-t="refresh"></button>
@@ -846,6 +869,12 @@
       <p data-t="impText"></p>
       <div id="impact-tiles" class="tiles"></div>
       <p id="impact-note" class="hint"></p>
+    </section>
+
+    <section class="lay-band" aria-labelledby="layband-h">
+      <h2 id="layband-h" data-t="layBandTitle"></h2>
+      <p data-t="layBandText"></p>
+      <div class="cta-row"><button id="layover-cta" type="button" data-t="layCta"></button></div>
     </section>
 
     <section class="scam-band" aria-labelledby="scamband-h">
@@ -1026,6 +1055,41 @@
           <ol id="demo-audit" class="audit"></ol>
         </section>
       </aside>
+    </div>
+  </section>
+
+  <!-- Layover mode: planning only, on this page. Rules live in layover-core.js -->
+  <section id="view-layover" class="hidden" aria-labelledby="lay-h">
+    <h2 id="lay-h" data-t="layTitle" tabindex="-1" style="font-size:1.7rem"></h2>
+    <p data-t="layIntro" style="max-width:46rem"></p>
+    <p class="banner" data-t="layBanner" style="max-width:none"></p>
+    <div class="lay-grid">
+      <form id="lay-form" class="panel" aria-labelledby="lay-form-h" novalidate>
+        <h2 id="lay-form-h" data-t="layFormTitle"></h2>
+        <button id="lay-example" type="button" data-t="layExample"></button>
+        <label for="lay-land" data-t="layLand"></label><input id="lay-land" type="datetime-local">
+        <label for="lay-depart" data-t="layDepart"></label><input id="lay-depart" type="datetime-local">
+        <p class="hint" data-t="layDubaiTime"></p>
+        <fieldset class="opts"><legend data-t="layVisaQ"></legend>
+          <label class="check"><input type="radio" name="lay-visa" value="ok"> <span data-t="layVisaOk"></span></label>
+          <label class="check"><input type="radio" name="lay-visa" value="none"> <span data-t="layVisaNone"></span></label>
+          <label class="check"><input type="radio" name="lay-visa" value="unsure"> <span data-t="layVisaUnsure"></span></label>
+        </fieldset>
+        <fieldset class="opts"><legend data-t="layStopsQ"></legend>
+          <div id="lay-stops"></div>
+          <p class="hint" data-t="layStopsHint"></p>
+        </fieldset>
+        <fieldset class="opts"><legend data-t="layNeeds"></legend>
+          <label class="check"><input id="lay-easy" type="checkbox"> <span data-t="layEasy"></span></label>
+          <label class="check"><input id="lay-bags" type="checkbox"> <span data-t="layBags"></span></label>
+        </fieldset>
+        <p id="lay-error" class="inline-status error" role="alert"></p>
+        <div class="row"><button type="submit" class="primary" data-t="layGo"></button></div>
+      </form>
+      <div>
+        <p id="lay-live" class="sr-only" role="status" aria-live="polite"></p>
+        <div id="lay-result"></div>
+      </div>
     </div>
   </section>
 
@@ -1540,6 +1604,7 @@
 <p id="gaze-announce" class="sr-only" aria-live="polite"></p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="demo-core.js"></script>
+<script src="layover-core.js"></script>
 <script>
 "use strict";
 // KIFAA multi-user project. The publishable key is meant for browsers; row-level security and the
@@ -1927,6 +1992,46 @@ const T = {
     errRate: "Too many tries just now. Wait a minute and try again.",
     errWeakPw: "That password is too weak. Use at least 10 characters, with upper- and lower-case letters, a number and a symbol.",
     errGeneric: "Something went wrong. Try again in a moment.",
+    layBtn: "Layover", layCta: "Plan a Dubai layover",
+    layBandTitle: "Long layover in Dubai? KIFAA protects your next flight first",
+    layBandText: "KIFAA suggests a short city visit only when it safely fits before boarding. If it doesn't fit, KIFAA tells you to stay in the airport.",
+    layTitle: "Layover mode",
+    layIntro: "Tell KIFAA your two flight times. It counts back from boarding, not departure, and shows a city plan only when there is enough time.",
+    layBanner: "This is a planning estimate, not a guarantee. It uses fixed times, not live flight or traffic data, and nothing is booked. Follow your airline's instructions.",
+    layFormTitle: "Your layover", layExample: "Use the 9-hour example",
+    layLand: "You land in Dubai", layDepart: "Your next flight departs", layDubaiTime: "Both in Dubai time. Up to 24 hours.",
+    layVisaQ: "Can you enter the UAE?",
+    layVisaOk: "Yes. I checked: I have a visa or don't need one", layVisaNone: "I need a visa and don't have one", layVisaUnsure: "I'm not sure",
+    layStopsQ: "What would you like to see?", layStopsHint: "If time gets short, KIFAA cuts from the bottom of this list first.",
+    layStop: { mall: "Dubai Mall", burj: "Burj Khalifa", frame: "Dubai Frame", museum: "Museum of the Future", creek: "Old Dubai and the Creek" },
+    layNeeds: "Anything that needs more time?", layEasy: "I need more time (wheelchair, children or slower walking)", layBags: "I must collect my bags in Dubai",
+    layGo: "Check my layover", layEmpty: "Your answer will appear here: a plan that fits, or a clear “stay in the airport”.",
+    layErr: { times: "Enter both flight times.", order: "Your next flight must leave after you land.", too_long: "This is longer than 24 hours. Plan it as a stopover with a hotel instead.", visa: "Answer whether you can enter the UAE.", stops: "Choose at least one place." },
+    layCity: "You can visit the city", layStay: "Stay in the airport", layReturn: "Go back to the airport now",
+    layWhyVisa: "Without confirmed permission to enter the UAE, KIFAA won't plan a city visit. If you need a transit visa, it is arranged through a UAE airline before you travel.",
+    layWhyShort: (w) => w > 0 ? `You would have only about ${layDur(w)} outside the airport. That isn't enough to protect your next flight.` : "There is no safe time outside the airport before your next flight.",
+    layWhyClosed: "The places you chose are closed during your safe time, so leaving the airport isn't worth the risk.",
+    layWhyReturn: "Nothing fits safely any more. Skip the remaining stops and leave for the airport.",
+    layAirsideTip: "Ask your airline about a rest area or an airport hotel. Emirates passengers with a long connection may qualify for a free hotel through Dubai Connect.",
+    layVisaLink: "Check the official transit visa rules", layConnectLink: "Check Dubai Connect",
+    layLeaveBy: "Leave the city by", layLeaveNote: (m) => `The latest safe time. It allows ${layDur(m)} for the drive back.`,
+    layGateSafe: (m) => `Back at the gate ${layDur(m)} before boarding`,
+    layLnLand: "You land", layLnExit: "Leave the airport", layLnExitNote: (m) => `${layDur(m)} allowed for getting off the plane and arrivals`,
+    layLnStop: (d) => `${layDur(d)} to get there`, layUntil: (x) => `until ${x}`,
+    layLnBack: "Back at the airport", layLnBackNote: (m) => `${layDur(m)} allowed for security and passport control`,
+    layLnGate: "At your gate", layLnBoard: "Boarding starts (estimate)", layLnBoardNote: "Counted as 1 hour before departure. Check your boarding pass.", layLnFly: "Your flight departs",
+    layDropped: (x) => `Left out because it doesn't fit: ${x}`, layHours: "Check opening hours and tickets before you go.",
+    layCarTitle: "KIFAA asks: book a car back?", layCarText: (p, x) => `Pick-up from ${p} at ${x}, to Dubai International Airport.`,
+    layCarSim: "Simulation: no car is really booked.", layCarYes: "Approve", layCarNo: "No, thanks",
+    layCarSure: (p, x) => `Approve exactly this: one car from ${p} at ${x}?`, layCarConfirm: "Yes, approve this", layCarBack: "Go back",
+    layCarApproved: (p, x) => `Approved (simulation): car from ${p} at ${x}.`, layCarDenied: "No car. You'll arrange your own way back.",
+    layCarChanged: "The plan changed. Check the new details.",
+    layWhatIf: "What if something changes?", layWhatIfText: "Try it. These buttons stand in for live flight, traffic and gate alerts.",
+    layEvDelay: "My flight lands 90 minutes late", layEvTraffic: "Traffic adds 25 minutes each way", layEvGate: "My gate is 15 minutes further", layEvOutside: "I've left the airport",
+    layLogTitle: "What KIFAA changed",
+    layLog: { delay: (m) => `Landing ${layDur(m)} late.`, traffic: (m) => `Traffic: ${layDur(m)} more each way.`, gate: (m) => `Gate ${layDur(m)} further.`, outside: () => "You left the airport." },
+    layLogCut: (x) => `Cut: ${x}.`, layLogMoved: (a, b) => `Leave-by time moved from ${a} to ${b}.`, layLogSame: "The plan still fits. No change needed.",
+    layLogCar: "The car approval no longer applies. KIFAA will ask again.", layLogRefuse: "City plan cancelled.",
     demoTitle: "KIFAA demo",
     demoBanner: "Demo with sample data — a simulation on this page only. No sign-in, no account, and nothing is sent, booked, paid or shared. This is the same approval flow as the real app.",
     demoReset: "Reset demo", demoBack: "Back to the start", demoResetDone: "Demo reset. The sample requests are back.",
@@ -2340,6 +2445,46 @@ const T = {
     errRate: "محاولات كثيرة الآن. انتظر دقيقة وحاول مجددًا.",
     errWeakPw: "كلمة المرور ضعيفة. استخدم ١٠ أحرف على الأقل، فيها حروف كبيرة وصغيرة ورقم ورمز.",
     errGeneric: "حدث خطأ ما. حاول مجددًا بعد قليل.",
+    layBtn: "توقف دبي", layCta: "خطّط لتوقفك في دبي",
+    layBandTitle: "توقف طويل في دبي؟ كفاءة يحمي رحلتك التالية أولًا",
+    layBandText: "يقترح كفاءة زيارة قصيرة للمدينة فقط إذا كان الوقت يكفي بأمان قبل الصعود إلى الطائرة. وإن لم يكفِ، يقول لك: ابقَ في المطار.",
+    layTitle: "وضع التوقف",
+    layIntro: "أدخل موعدَي رحلتيك. يحسب كفاءة الوقت من موعد الصعود إلى الطائرة لا من موعد الإقلاع، ولا يعرض خطة للمدينة إلا إذا كان الوقت كافيًا.",
+    layBanner: "هذا تقدير للتخطيط وليس ضمانًا. يعتمد على أوقات ثابتة لا على بيانات مباشرة للرحلات أو الطرق، ولا يُحجز أي شيء. اتبع تعليمات شركة الطيران.",
+    layFormTitle: "توقفك", layExample: "استخدم مثال ٩ ساعات",
+    layLand: "موعد وصولك إلى دبي", layDepart: "موعد إقلاع رحلتك التالية", layDubaiTime: "الموعدان بتوقيت دبي. حتى ٢٤ ساعة.",
+    layVisaQ: "هل يمكنك دخول الإمارات؟",
+    layVisaOk: "نعم. تحققت: لديّ تأشيرة أو لا أحتاج إليها", layVisaNone: "أحتاج إلى تأشيرة وليست لديّ", layVisaUnsure: "لست متأكدًا",
+    layStopsQ: "ماذا تحب أن ترى؟", layStopsHint: "إذا ضاق الوقت، يحذف كفاءة من أسفل هذه القائمة أولًا.",
+    layStop: { mall: "دبي مول", burj: "برج خليفة", frame: "برواز دبي", museum: "متحف المستقبل", creek: "دبي القديمة والخور" },
+    layNeeds: "هل تحتاج إلى وقت أطول؟", layEasy: "أحتاج إلى وقت أطول (كرسي متحرك أو أطفال أو مشي أبطأ)", layBags: "يجب أن أستلم حقائبي في دبي",
+    layGo: "تحقّق من توقفي", layEmpty: "ستظهر الإجابة هنا: خطة تناسب وقتك، أو «ابقَ في المطار» بوضوح.",
+    layErr: { times: "أدخل موعدَي الرحلتين.", order: "يجب أن تقلع رحلتك التالية بعد وصولك.", too_long: "هذا أطول من ٢٤ ساعة. خطّط له كإقامة قصيرة مع فندق.", visa: "أجب: هل يمكنك دخول الإمارات؟", stops: "اختر مكانًا واحدًا على الأقل." },
+    layCity: "يمكنك زيارة المدينة", layStay: "ابقَ في المطار", layReturn: "عُد إلى المطار الآن",
+    layWhyVisa: "دون تأكيد السماح لك بدخول الإمارات، لن يخطط كفاءة لزيارة المدينة. إذا كنت تحتاج إلى تأشيرة عبور، فتُرتَّب عبر شركة طيران إماراتية قبل السفر.",
+    layWhyShort: (w) => w > 0 ? `سيكون لديك نحو ${layDur(w)} فقط خارج المطار، وهذا لا يكفي لحماية رحلتك التالية.` : "لا يوجد وقت آمن خارج المطار قبل رحلتك التالية.",
+    layWhyClosed: "الأماكن التي اخترتها مغلقة خلال وقتك الآمن، فالخروج من المطار لا يستحق المخاطرة.",
+    layWhyReturn: "لم يعد أي مكان يناسب الوقت بأمان. اترك بقية الأماكن وتوجّه إلى المطار.",
+    layAirsideTip: "اسأل شركة الطيران عن منطقة استراحة أو فندق في المطار. قد يحق لركاب طيران الإمارات ذوي التوقف الطويل فندق مجاني عبر خدمة «دبي كونكت».",
+    layVisaLink: "راجع القواعد الرسمية لتأشيرة العبور", layConnectLink: "راجع خدمة دبي كونكت",
+    layLeaveBy: "غادر المدينة قبل", layLeaveNote: (m) => `آخر وقت آمن. يشمل ${layDur(m)} لطريق العودة.`,
+    layGateSafe: (m) => `عند البوابة قبل الصعود بـ ${layDur(m)}`,
+    layLnLand: "تصل إلى دبي", layLnExit: "تغادر المطار", layLnExitNote: (m) => `${layDur(m)} للنزول من الطائرة وإجراءات الوصول`,
+    layLnStop: (d) => `${layDur(d)} للوصول إليه`, layUntil: (x) => `حتى ${x}`,
+    layLnBack: "تعود إلى المطار", layLnBackNote: (m) => `${layDur(m)} للأمن والجوازات`,
+    layLnGate: "عند بوابتك", layLnBoard: "يبدأ الصعود (تقديري)", layLnBoardNote: "محسوب قبل الإقلاع بساعة. راجع بطاقة الصعود.", layLnFly: "تقلع رحلتك",
+    layDropped: (x) => `حُذف لأن الوقت لا يكفي: ${x}`, layHours: "تأكد من أوقات العمل والتذاكر قبل الذهاب.",
+    layCarTitle: "كفاءة يسأل: هل نحجز سيارة للعودة؟", layCarText: (p, x) => `الانطلاق من ${p} الساعة ${x} إلى مطار دبي الدولي.`,
+    layCarSim: "محاكاة: لا تُحجز سيارة فعلًا.", layCarYes: "موافق", layCarNo: "لا، شكرًا",
+    layCarSure: (p, x) => `هل توافق على هذا بالضبط: سيارة واحدة من ${p} الساعة ${x}؟`, layCarConfirm: "نعم، أوافق على هذا", layCarBack: "رجوع",
+    layCarApproved: (p, x) => `تمت الموافقة (محاكاة): سيارة من ${p} الساعة ${x}.`, layCarDenied: "دون سيارة. سترتب طريق عودتك بنفسك.",
+    layCarChanged: "تغيّرت الخطة. راجع التفاصيل الجديدة.",
+    layWhatIf: "ماذا لو تغيّر شيء؟", layWhatIfText: "جرّب. هذه الأزرار تحلّ محل التنبيهات المباشرة للرحلات والطرق والبوابات.",
+    layEvDelay: "رحلتي تصل متأخرة ٩٠ دقيقة", layEvTraffic: "الزحام يضيف ٢٥ دقيقة لكل اتجاه", layEvGate: "بوابتي أبعد بـ ١٥ دقيقة", layEvOutside: "خرجت من المطار",
+    layLogTitle: "ما الذي غيّره كفاءة",
+    layLog: { delay: (m) => `تأخر الوصول ${layDur(m)}.`, traffic: (m) => `زحام: ${layDur(m)} إضافية لكل اتجاه.`, gate: (m) => `البوابة أبعد بـ ${layDur(m)}.`, outside: () => "خرجتَ من المطار." },
+    layLogCut: (x) => `حُذف: ${x}.`, layLogMoved: (a, b) => `تغيّر موعد المغادرة من ${a} إلى ${b}.`, layLogSame: "ما زالت الخطة مناسبة. لا حاجة إلى تغيير.",
+    layLogCar: "لم تعد الموافقة على السيارة سارية. سيسألك كفاءة من جديد.", layLogRefuse: "أُلغيت خطة المدينة.",
     demoTitle: "عرض كفاءة",
     demoBanner: "عرض ببيانات تجريبية — محاكاة في هذه الصفحة فقط. دون تسجيل دخول ودون حساب، ولا يُرسل أو يُحجز أو يُدفع أو يُشارك أي شيء. هذه هي خطوات الموافقة نفسها في التطبيق الحقيقي.",
     demoReset: "إعادة ضبط العرض", demoBack: "عودة إلى البداية", demoResetDone: "أُعيد ضبط العرض. عادت الطلبات التجريبية.",
@@ -2409,6 +2554,7 @@ function applyLang() {
   if (window.gazeReady) gazeRelabel(); // set once the gaze section below has run
   if (window.pilotReady) pilotRelabel();
   if (window.demoReady) renderDemo();
+  if (window.layoverReady) renderLayover();
   const pn = $("prefs-note");
   if (pn && pn.dataset.key) pn.textContent = t(pn.dataset.key);
   if (lastSay.key) say(t(lastSay.key), lastSay.isError, lastSay.key);
@@ -2676,23 +2822,25 @@ function renderCompare(c) {
 }
 
 // ---------- Views: Home (conversation + today) and Settings ----------
-const viewFromHash = () => location.hash === "#settings" ? "settings" : location.hash === "#compare" ? "compare" : location.hash === "#admin" ? "admin" : location.hash === "#demo" ? "demo" : "home";
+const viewFromHash = () => location.hash === "#settings" ? "settings" : location.hash === "#compare" ? "compare" : location.hash === "#admin" ? "admin" : location.hash === "#demo" ? "demo" : location.hash === "#layover" ? "layover" : "home";
 let isAdmin = false;
 let view = viewFromHash();
 let profileName = "";
 function renderView() {
   const signedIn = !!signedInUser;
   const settings = view === "settings", compare = view === "compare", admin = view === "admin" && isAdmin && signedIn;
-  const demo = view === "demo";
+  const demo = view === "demo", layover = view === "layover";
   $("view-admin").classList.toggle("hidden", !admin);
   $("admin-btn").classList.toggle("hidden", !isAdmin || !signedIn || admin);
   $("view-settings").classList.toggle("hidden", !settings);
   $("view-compare").classList.toggle("hidden", !compare || !signedIn);
   $("view-demo").classList.toggle("hidden", !demo);
-  $("invite").classList.toggle("hidden", !inviteOpen || settings || demo);
-  if (inviteOpen && !settings && !demo && !inviteFocused) { inviteFocused = true; setTimeout(() => $("invite-h").focus(), 0); }
-  $("app").classList.toggle("hidden", inviteOpen || settings || compare || admin || demo || !signedIn);
-  $("signin").classList.toggle("hidden", inviteOpen || settings || demo || signedIn);
+  $("view-layover").classList.toggle("hidden", !layover);
+  $("layover-btn").classList.toggle("hidden", layover);
+  $("invite").classList.toggle("hidden", !inviteOpen || settings || demo || layover);
+  if (inviteOpen && !settings && !demo && !layover && !inviteFocused) { inviteFocused = true; setTimeout(() => $("invite-h").focus(), 0); }
+  $("app").classList.toggle("hidden", inviteOpen || settings || compare || admin || demo || layover || !signedIn);
+  $("signin").classList.toggle("hidden", inviteOpen || settings || demo || layover || signedIn);
   document.querySelectorAll(".signed-only").forEach((n) => n.classList.toggle("hidden", !signedIn));
   settingsSync(settings);
   $("settings-btn").classList.toggle("hidden", settings);
@@ -2703,10 +2851,11 @@ function renderView() {
 function showView(v) {
   view = v;
   say(""); // a message from the last screen never follows you to the next
-  history.replaceState(null, "", v === "settings" ? "#settings" : v === "compare" ? "#compare" : v === "admin" ? "#admin" : v === "demo" ? "#demo" : location.pathname + location.search);
+  history.replaceState(null, "", v === "settings" ? "#settings" : v === "compare" ? "#compare" : v === "admin" ? "#admin" : v === "demo" ? "#demo" : v === "layover" ? "#layover" : location.pathname + location.search);
   renderView();
   if (v === "demo") { enterDemo(); $("demo-h").focus(); }
-  if (v === "settings") $("settings-h").focus();
+  if (v === "layover") { enterLayover(); $("lay-h").focus(); }
+  else if (v === "settings") $("settings-h").focus();
   else if (v === "compare" && signedInUser) { $("cmpv-h").focus(); window.cmpEnter(); }
   else if (v === "admin" && isAdmin && signedInUser) { $("admin-h").focus(); adminEnter(); }
   else if (signedInUser) $("chat-h").focus();
@@ -2773,6 +2922,7 @@ $("compare-btn").addEventListener("click", () => showView("compare"));
 $("brand-link").addEventListener("click", (ev) => { ev.preventDefault(); showView("home"); });
 window.addEventListener("hashchange", () => { view = viewFromHash(); say(""); renderView();
   if (view === "demo") enterDemo();
+  if (view === "layover") enterLayover();
   if (view === "compare" && signedInUser) window.cmpEnter();
   if (view === "admin" && isAdmin && signedInUser) adminEnter(); });
 $("admin-btn").addEventListener("click", () => showView("admin"));
@@ -4855,6 +5005,164 @@ $("demo-undo-btn").addEventListener("click", () => {
 });
 window.demoReady = true;
 if (view === "demo") enterDemo();
+
+// ---------- Layover mode (planning on this page only; no account, no network calls) ----------
+// Rules live in layover-core.js and are covered by tests/layover.test.js.
+let layTrip = null, layConfirm = false, layCarMsg = null;
+const layLoc = () => lang === "ar" ? "ar-EG-u-nu-arab" : "en-GB";
+function layTime(ms) {
+  const f = { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dubai", hour12: false, hourCycle: "h23" };
+  // Name the day whenever it isn't the day of landing.
+  if (layTrip && KifaaLayover.toDubaiInput(ms).slice(0, 10) !== KifaaLayover.toDubaiInput(layTrip.landAt).slice(0, 10)) f.weekday = "short";
+  return new Intl.DateTimeFormat(layLoc(), f).format(new Date(ms));
+}
+function layDur(min) {
+  const h = Math.floor(min / 60), m = min % 60, n = (v, unit) => new Intl.NumberFormat(layLoc(), { style: "unit", unit, unitDisplay: "long" }).format(v);
+  return [h ? n(h, "hour") : "", m || !h ? n(m, "minute") : ""].filter(Boolean).join(lang === "ar" ? " و" : " ");
+}
+const layNames = (ids) => new Intl.ListFormat(lang === "ar" ? "ar" : "en-GB").format(ids.map((id) => t("layStop")[id]));
+function layStopBoxes(chosen) {
+  $("lay-stops").replaceChildren(...KifaaLayover.STOPS.map((s) => {
+    const box = el("input", { type: "checkbox", name: "lay-stop", value: s.id });
+    box.checked = chosen.includes(s.id);
+    return el("label", { class: "check" }, box, el("span", { text: t("layStop")[s.id] }));
+  }));
+}
+const layChosen = () => [...document.querySelectorAll('input[name="lay-stop"]:checked')].map((n) => n.value);
+function layDefaults() {
+  const day = KifaaLayover.toDubaiInput(Date.now() + 24 * 3600 * 1000).slice(0, 10);
+  $("lay-land").value = day + "T10:00"; $("lay-depart").value = day + "T19:00";
+}
+function enterLayover() {
+  if (!$("lay-land").value && !$("lay-depart").value) layDefaults();
+  if (!$("lay-stops").children.length) layStopBoxes(["mall", "burj"]);
+  renderLayover();
+}
+function layCheck() {
+  const visa = document.querySelector('input[name="lay-visa"]:checked');
+  const out = KifaaLayover.start({ landAt: KifaaLayover.parseDubai($("lay-land").value), departAt: KifaaLayover.parseDubai($("lay-depart").value),
+    visa: visa ? visa.value : "", wants: layChosen(), easy: $("lay-easy").checked, bags: $("lay-bags").checked });
+  const err = $("lay-error");
+  layConfirm = false; layCarMsg = null;
+  if (!out.ok) { layTrip = null; err.dataset.layErr = out.error; renderLayover(); return; }
+  delete err.dataset.layErr;
+  layTrip = out.trip;
+  layShow();
+}
+// Draw the answer, then move focus to it so it is read out and seen on a phone.
+function layShow(focus = "lay-out-h") {
+  renderLayover();
+  const h = $(focus) || $("lay-out-h");
+  if (h) { h.focus({ preventScroll: true }); h.scrollIntoView({ block: "nearest" }); }
+}
+function layEvent(kind, minutes) {
+  if (!KifaaLayover.update(layTrip, kind, minutes).ok) return;
+  layConfirm = false; layCarMsg = null;
+  layShow();
+}
+function layChangeText(c) {
+  const parts = [t("layLog")[c.kind](c.minutes)];
+  if (c.kind === "outside") return parts[0];
+  if (c.outcome !== "city") parts.push(t("layLogRefuse"));
+  else {
+    if (c.dropped.length) parts.push(t("layLogCut")(layNames(c.dropped)));
+    if (c.from !== c.to) parts.push(t("layLogMoved")(layTime(c.from), layTime(c.to)));
+    if (!c.dropped.length && c.from === c.to) parts.push(t("layLogSame"));
+  }
+  if (c.carVoided) parts.push(t("layLogCar"));
+  return parts.join(" ");
+}
+function layLink(key, href) { return el("a", { href, target: "_blank", rel: "noopener", text: t(key) }); }
+function layCarCard() {
+  const box = el("section", { class: "card", "aria-labelledby": "lay-car-h" }, el("h3", { id: "lay-car-h", tabindex: "-1", text: t("layCarTitle") }));
+  const req = KifaaLayover.carRequest(layTrip), place = t("layStop")[req.from], when = layTime(req.pickupAt), car = layTrip.car;
+  if (car) {
+    box.append(el("p", { text: car.status === "approved" ? t("layCarApproved")(place, when) : t("layCarDenied") }));
+    return box;
+  }
+  box.append(el("p", { text: t("layCarText")(place, when) }), el("p", { class: "hint", text: t("layCarSim") }));
+  if (layCarMsg) box.append(el("p", { class: "inline-status error", text: t(layCarMsg) }));
+  const decide = (action) => {
+    const out = KifaaLayover.decideCar(layTrip, action, req);
+    layConfirm = false; layCarMsg = out.ok ? null : "layCarChanged";
+    layShow("lay-car-h");
+  };
+  if (layConfirm) {
+    const confirm = el("div", { class: "confirm-box", role: "group", "aria-labelledby": "lay-car-q" },
+      el("p", { id: "lay-car-q", tabindex: "-1", style: "margin:0", text: t("layCarSure")(place, when) }),
+      el("div", { class: "row" },
+        el("button", { type: "button", class: "primary", text: t("layCarConfirm"), onclick: () => decide("approve") }),
+        el("button", { type: "button", text: t("layCarBack"), onclick: () => { layConfirm = false; layShow("lay-car-h"); } })));
+    confirm.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.preventDefault(); layConfirm = false; layShow("lay-car-h"); } });
+    box.append(confirm);
+  } else box.append(el("div", { class: "row" },
+    el("button", { type: "button", class: "primary", text: t("layCarYes"), onclick: () => { layConfirm = true; layShow("lay-car-q"); } }),
+    el("button", { type: "button", text: t("layCarNo"), onclick: () => decide("deny") })));
+  return box;
+}
+function renderLayover() {
+  if ($("lay-stops").children.length) layStopBoxes(layChosen()); // names follow the language
+  const err = $("lay-error"), out = $("lay-result");
+  err.textContent = err.dataset.layErr ? t("layErr")[err.dataset.layErr] : "";
+  if (!layTrip) { out.replaceChildren(el("p", { class: "panel empty", text: t("layEmpty") })); $("lay-live").textContent = ""; return; }
+  const p = layTrip.plan, w = p.window, city = p.outcome === "city", gateMin = Math.round((w.boardAt - w.gateBy) / KifaaLayover.MIN);
+  const head = t(city ? "layCity" : p.outcome === "return_now" ? "layReturn" : "layStay");
+  const card = el("section", { class: "card lay-out" + (city ? "" : " stop"), "aria-labelledby": "lay-out-h" },
+    el("h3", { id: "lay-out-h", tabindex: "-1", text: head }));
+  let summary = head + ". ";
+  if (city) {
+    summary += t("layLeaveBy") + " " + layTime(p.leaveBy) + ".";
+    const row = (ms, title, note, key) => el("li", {}, el("time", { class: "time", datetime: new Date(ms).toISOString(), text: layTime(ms) }),
+      el("span", { class: key ? "key" : "" }, title, note ? el("small", { text: note }) : null));
+    card.append(el("p", { text: t("layGateSafe")(gateMin) }),
+      el("div", { class: "lay-leave" }, t("layLeaveBy"), el("strong", { text: layTime(p.leaveBy) }), el("span", { text: t("layLeaveNote")(p.driveBack) })),
+      el("ol", { class: "lay-line" },
+        row(w.landAt, t("layLnLand")),
+        row(p.leaveAirport, t("layLnExit"), t("layLnExitNote")(w.outMin)),
+        ...p.stops.map((s) => row(s.start, t("layStop")[s.id], t("layUntil")(layTime(s.end)) + " · " + t("layLnStop")(s.drive), true)),
+        row(w.backBy, t("layLnBack"), t("layLnBackNote")(w.backMin)),
+        row(w.gateBy, t("layLnGate"), t("layGateSafe")(gateMin), true),
+        row(w.boardAt, t("layLnBoard"), t("layLnBoardNote")),
+        row(w.departAt, t("layLnFly"))));
+    if (p.dropped.length) card.append(el("p", { class: "meta", text: t("layDropped")(layNames(p.dropped)) }));
+    card.append(el("p", { class: "hint", text: t("layHours") }));
+  } else {
+    const why = p.outcome === "return_now" ? t("layWhyReturn") : p.reason === "visa" ? t("layWhyVisa")
+      : p.reason === "closed" ? t("layWhyClosed") : t("layWhyShort")(Math.max(0, w.minutes));
+    summary += why;
+    card.append(el("p", { text: why }));
+    if (p.outcome === "airside") card.append(el("p", { text: t("layAirsideTip") }), el("p", {},
+      p.reason === "visa" ? layLink("layVisaLink", "https://u.ae/en/information-and-services/visa-and-emirates-id/transit-visa") : null,
+      p.reason === "visa" ? " · " : null,
+      layLink("layConnectLink", "https://www.emirates.com/english/before-you-fly/dubai-international-airport/dubai-connect")));
+  }
+  const parts = [card];
+  if (layTrip.changes.length) parts.push(el("section", { class: "card", "aria-labelledby": "lay-log-h" },
+    el("h3", { id: "lay-log-h", text: t("layLogTitle") }),
+    el("ol", { class: "audit" }, ...layTrip.changes.slice().reverse().map((c) => el("li", { text: layChangeText(c) })))));
+  if (city) {
+    parts.push(layCarCard());
+    const ev = (key, kind, min) => el("button", { type: "button", text: t(key), onclick: () => layEvent(kind, min) });
+    parts.push(el("section", { class: "card", "aria-labelledby": "lay-if-h" }, el("h3", { id: "lay-if-h", text: t("layWhatIf") }),
+      el("p", { class: "meta", text: t("layWhatIfText") }),
+      el("div", { class: "row" }, layTrip.outside ? null : ev("layEvDelay", "delay", 90), ev("layEvTraffic", "traffic", 25),
+        ev("layEvGate", "gate", 15), layTrip.outside ? null : ev("layEvOutside", "outside", 0))));
+  }
+  out.replaceChildren(...parts);
+  const last = layTrip.changes[layTrip.changes.length - 1];
+  $("lay-live").textContent = (last ? layChangeText(last) + " " : "") + summary;
+}
+$("lay-form").addEventListener("submit", (ev) => { ev.preventDefault(); layCheck(); });
+$("lay-example").addEventListener("click", () => {
+  layDefaults(); layStopBoxes(["mall", "burj"]);
+  document.querySelector('input[name="lay-visa"][value="ok"]').checked = true;
+  $("lay-easy").checked = $("lay-bags").checked = false;
+  layCheck();
+});
+$("layover-btn").addEventListener("click", () => showView("layover"));
+$("layover-cta").addEventListener("click", () => showView("layover"));
+window.layoverReady = true;
+if (view === "layover") enterLayover();
 
 
 initVoice();
