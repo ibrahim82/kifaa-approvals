@@ -1620,7 +1620,26 @@ const ARRIVED_BY_RECOVERY = /(?:^#|&)type=recovery(?:&|$)/.test(location.hash);
 // An invite link from the Admin screen: ?invite=<code>. Shown as a Continue screen until used or dismissed.
 const INVITE_CODE = (new URLSearchParams(location.search).get("invite") || "").trim().toLowerCase();
 let inviteOpen = /^[0-9a-f]{32}$/.test(INVITE_CODE), inviteFocused = false;
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// If the Supabase library didn't load (blocked network, script blocker, CDN outage), keep the page working:
+// the landing page, demo and layover need no server. Every server call then answers with an error that
+// explains the server can't be reached, and nobody is signed in.
+const SERVER_OFFLINE = !(window.supabase && typeof window.supabase.createClient === "function");
+const db = SERVER_OFFLINE ? offlineClient() : supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+function offlineClient() {
+  const fail = () => ({ data: null, error: { message: "server_unreachable" } });
+  // A query such as db.from("x").select().eq() chains any number of calls, then is awaited.
+  const chain = () => new Proxy(function () {}, {
+    get: (_t, k) => (k === "then" ? (ok) => Promise.resolve(fail()).then(ok) : chain()),
+    apply: () => chain(),
+  });
+  const auth = new Proxy({
+    getSession: async () => ({ data: { session: null }, error: null }),
+    getUser: async () => ({ data: { user: null }, error: { message: "server_unreachable" } }),
+    signOut: async () => ({ error: null }),
+    onAuthStateChange: (cb) => { setTimeout(() => cb("INITIAL_SESSION", null), 0); return { data: { subscription: { unsubscribe() {} } } }; },
+  }, { get: (o, k) => (k in o ? o[k] : async () => fail()) });
+  return { auth, from: () => chain(), rpc: async () => fail() };
+}
 
 // ---------- Text (English / Arabic) ----------
 const T = {
@@ -1993,6 +2012,7 @@ const T = {
     errRate: "Too many tries just now. Wait a minute and try again.",
     errWeakPw: "That password is too weak. Use at least 10 characters, with upper- and lower-case letters, a number and a symbol.",
     errGeneric: "Something went wrong. Try again in a moment.",
+    errOffline: "Couldn't reach KIFAA's server, so signing in isn't available right now. Check your connection and reload the page. The demo and layover planner still work.",
     layBtn: "Layover", layCta: "Plan a Dubai layover",
     layBandTitle: "Long layover in Dubai? KIFAA protects your next flight first",
     layBandText: "KIFAA suggests a short city visit only when it safely fits before boarding. If it doesn't fit, KIFAA tells you to stay in the airport.",
@@ -2456,6 +2476,7 @@ const T = {
     errRate: "محاولات كثيرة الآن. انتظر دقيقة وحاول مجددًا.",
     errWeakPw: "كلمة المرور ضعيفة. استخدم ١٠ أحرف على الأقل، فيها حروف كبيرة وصغيرة ورقم ورمز.",
     errGeneric: "حدث خطأ ما. حاول مجددًا بعد قليل.",
+    errOffline: "تعذّر الوصول إلى خادم كفاءة، لذا لا يمكن تسجيل الدخول الآن. تحقّق من اتصالك ثم أعد تحميل الصفحة. ما زال العرض التجريبي ومخطّط التوقّف يعملان.",
     layBtn: "توقف دبي", layCta: "خطّط لتوقفك في دبي",
     layBandTitle: "توقف طويل في دبي؟ كفاءة يحمي رحلتك التالية أولًا",
     layBandText: "يقترح كفاءة زيارة قصيرة للمدينة فقط إذا كان الوقت يكفي بأمان قبل الصعود إلى الطائرة. وإن لم يكفِ، يقول لك: ابقَ في المطار.",
@@ -2636,6 +2657,7 @@ function errKey(e) {
   const raw = String((e && (e.message || e.error_description)) || e || "");
   if (raw) console.error("KIFAA:", raw);
   const m = raw.toLowerCase();
+  if (/server_unreachable/.test(m)) return "errOffline";
   if (/agent_pass_guest/.test(m)) return "errPassGuest";
   if (/agent_pass_no_access/.test(m)) return "errPassNoAccess";
   if (/agent_pass_limit/.test(m)) return "errPassLimit";
@@ -4661,6 +4683,7 @@ async function loadGuest() {
 // Opening the sample calendar reads it again, so a change KIFAA just made shows up.
 $("guest-cal-wrap").addEventListener("toggle", () => { if (guest.on && $("guest-cal-wrap").open) loadGuest(); });
 $("guest-cta").addEventListener("click", () => busy([$("guest-cta")], async () => {
+  if (SERVER_OFFLINE) return say(t("errOffline"), true);
   say(t("guestStarting"));
   const { data: cur } = await db.auth.getSession();
   if (cur && cur.session && !cur.session.user.is_anonymous) return say(t("guestRefused"), true);
