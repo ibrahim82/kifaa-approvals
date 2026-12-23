@@ -1603,7 +1603,11 @@
 </div>
 <div id="scan-label" class="scan-label hidden" aria-hidden="true"></div>
 <p id="gaze-announce" class="sr-only" aria-live="polite"></p>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Pinned to one exact file, with a hash, so a new release or a changed CDN file can't run here unchecked.
+     To update: see "Updating the Supabase library" in README.md. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"
+        integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p"
+        crossorigin="anonymous"></script>
 <script src="demo-core.js"></script>
 <script src="layover-core.js"></script>
 <script>
