@@ -108,6 +108,21 @@ If the Supabase library can't load (a blocked network, a script blocker or a CDN
 still opens: the landing page, demo and layover planner work, and signing in shows a message that
 the server can't be reached.
 
+## Updating the Supabase library
+
+`index.html` loads one exact version of `@supabase/supabase-js` from jsDelivr, with an integrity
+hash, so the browser refuses the file if it ever changes. To move to a newer version:
+
+```
+npm pack @supabase/supabase-js@VERSION
+tar -xzf supabase-supabase-js-VERSION.tgz
+echo "sha384-$(openssl dgst -sha384 -binary package/dist/umd/supabase.js | openssl base64 -A)"
+```
+
+Put the version in the script's `src` and the printed value in `integrity`, then sign in on the live
+page to check. A wrong hash stops the library from loading: signing in stops working, while the landing page,
+demo and layover planner keep working.
+
 ## Supabase setting
 
 Add this page's address to **Authentication → URL Configuration → Redirect URLs**, so sign-in links return here.
