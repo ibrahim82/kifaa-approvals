@@ -90,7 +90,7 @@ node --test tests/*.test.js
 edit-narrow (scope can only shrink, recipient can only move back to you),
 flagged-request risk confirmation, expiry scoping (once / 7 days / until
 revoke), undo window, revoke, memory keep/edit/delete, audit-log ordering and
-reset. All passing at the time of writing; no dependencies beyond Node.
+reset. `offline.test.js` covers the fallback when the Supabase library can't load. All passing at the time of writing; no dependencies beyond Node.
 
 Run locally with any static server, e.g. `python3 -m http.server` and open
 `http://localhost:8000/` (demo at `http://localhost:8000/#demo`).
@@ -103,6 +103,10 @@ the database functions `approve_consent`, `deny_consent`, `revoke_consent`,
 `review_memory`, `start_agent_session` and `end_agent_session` limit each
 signed-in user to their own data. Text written by the agent is always rendered
 as plain text, never as HTML. The public demo never calls Supabase.
+
+If the Supabase library can't load (a blocked network, a script blocker or a CDN outage), the page
+still opens: the landing page, demo and layover planner work, and signing in shows a message that
+the server can't be reached.
 
 ## Supabase setting
 
